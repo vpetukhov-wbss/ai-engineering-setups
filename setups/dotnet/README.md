@@ -19,6 +19,10 @@ A project-agnostic, original synthesis of public engineering guidance from Milan
 - `templates/`: reusable business briefs, ADRs, plans, review and release evidence.
 - `scripts/`: explicit deterministic checks (no unsafe post-edit execution installed by default).
 
+## Distributed locking and cross-instance correctness (2026-12-04)
+- [Distributed locking with Redis/PostgreSQL, external idempotency and stale-lock protection](knowledge/DISTRIBUTED_LOCKING.md): original synthesis of Anton Martyniuk's article, including multi-replica failures and a two-instance test matrix.
+- [Path-scoped rule](.claude/rules/dotnet-distributed-locking.md) and `/distributed-lock-review` skill. A distributed lock is **not** exactly-once; prefer unique constraints/atomic state changes/outbox when sufficient.
+
 ## Async/await and concurrency guidance (2026-10-30)
 - [Async/await, cancellation and bounded-concurrency playbook](knowledge/ASYNC_AWAIT_CONCURRENCY.md): original, source-checked synthesis of public Aram Tchekrekjian guidance and Microsoft .NET documentation. The specific new seven-point post is not quoted because its full text was not independently retrieved.
 - [Path-scoped Claude rule](.claude/rules/dotnet-async-concurrency.md) applies to C#, Razor, MAUI code.
