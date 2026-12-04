@@ -20,6 +20,7 @@ BASE = ROOT / 'setups' / 'dotnet'
 MAUI = ROOT / 'overlays' / 'maui-cross-platform'
 ANGULAR = ROOT / 'setups' / 'angular'
 IONIC = ROOT / 'overlays' / 'ionic-angular-capacitor'
+AWS_AGENTIC = ROOT / 'setups' / 'aws-agentic-ai'
 EXCLUDE = {'README.md', 'MAUI_CLAUDE_APPEND.md'}
 
 def digest(file: Path) -> str:
@@ -40,7 +41,7 @@ def collect(base: Path, ignore: set[str]) -> dict[Path, Path]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular'), required=True)
+    parser.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular', 'aws-agentic-ai'), required=True)
     parser.add_argument('--target', type=Path, required=True)
     parser.add_argument('--apply', action='store_true', help='Actually copy files (default: preview)')
     parser.add_argument('--overwrite', action='store_true', help='Replace conflicting files; BACK UP FIRST')
@@ -54,7 +55,9 @@ def main() -> int:
         parser.error('Target directory must already exist (create your app repository first)')
     if target.exists() and not target.is_dir():
         parser.error('Target must be a directory')
-    merged = collect(ANGULAR, {'README.md', 'ANGULAR_CLAUDE_APPEND.md'}) if args.preset in ('angular','ionic-angular') else collect(BASE, {'README.md', 'HANDBOOK.md'})
+    merged = (collect(AWS_AGENTIC, {'README.md'}) if args.preset == 'aws-agentic-ai'
+              else collect(ANGULAR, {'README.md', 'ANGULAR_CLAUDE_APPEND.md'}) if args.preset in ('angular', 'ionic-angular')
+              else collect(BASE, {'README.md', 'HANDBOOK.md'}))
     if args.preset in ('dotnet-angular','dotnet-ionic-angular'):
         angular = collect(ANGULAR, {'README.md', 'ANGULAR_CLAUDE_APPEND.md', 'CLAUDE.md'})
         sources_path = Path('knowledge/SOURCES.md')
@@ -98,6 +101,8 @@ def main() -> int:
         print(f'COPIED {copied}. Conflicts skipped: {0 if args.overwrite else len(actions["conflict"])}.')
     else:
         print('DRY RUN ONLY. Re-run with --apply after reviewing the file plan.')
+    if args.preset == 'aws-agentic-ai':
+        print('NOTE: this is a standalone AWS-oriented setup; do not overwrite existing project/Claude instructions without review.')
     if args.preset == 'dotnet-maui':
         print('NOTE: review overlays/maui-cross-platform/MAUI_CLAUDE_APPEND.md and merge guidance into your project CLAUDE.md.')
     if args.preset in ('dotnet-angular','dotnet-ionic-angular'):
