@@ -29,6 +29,9 @@ Transform business requirements into maintainable, secure, observable and deploy
 ## Workflow
 Inspect → short implementation plan → select relevant `/skill` → implement a thin slice → tests → review security/performance/operability → run `bash scripts/quality-gate.sh` if present → concise evidence report. For small fixes keep this lightweight.
 
+## Distributed coordination and idempotency
+In any multi-instance or background-job change, consult `knowledge/DISTRIBUTED_LOCKING.md` and `.claude/rules/dotnet-distributed-locking.md`; use `/distributed-lock-review` when coordinating cross-process work. Favor DB invariants and stable downstream idempotency over locks-only correctness. Lock loss/stale owners require explicit tests; do not install Redis or distributed locking libraries without a concrete reason.
+
 ## Async correctness
 Apply `.claude/rules/dotnet-async-concurrency.md` in C#/Razor/MAUI changes and use `/async-concurrency-review` for significant asynchronous work. Do not confuse concurrency with parallelism: bound fan-out and never share an EF Core DbContext across concurrent operations. See `knowledge/ASYNC_AWAIT_CONCURRENCY.md`.
 

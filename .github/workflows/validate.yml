@@ -35,3 +35,15 @@ jobs:
           test -f /tmp/fullstack-ionic-app/.claude/skills/dotnet-feature/SKILL.md
           test -f /tmp/fullstack-ionic-app/.claude/skills/angular-feature/SKILL.md
           test -f /tmp/fullstack-ionic-app/.claude/skills/ionic-device-testing/SKILL.md
+
+      - name: Verify AWS agentic AI preset and .NET distributed-lock skill
+        run: |
+          mkdir -p /tmp/ai-aws-agentic /tmp/ai-dotnet-locking
+          python3 scripts/install.py --preset aws-agentic-ai --target /tmp/ai-aws-agentic --apply
+          python3 scripts/install.py --preset dotnet --target /tmp/ai-dotnet-locking --apply
+          test -f /tmp/ai-aws-agentic/CLAUDE.md
+          test -f /tmp/ai-aws-agentic/.claude/skills/agent-architecture/SKILL.md
+          test -f /tmp/ai-aws-agentic/.claude/skills/rag-evaluation/SKILL.md
+          test -f /tmp/ai-aws-agentic/.claude/skills/agent-security-review/SKILL.md
+          test -f /tmp/ai-dotnet-locking/knowledge/DISTRIBUTED_LOCKING.md
+          test -f /tmp/ai-dotnet-locking/.claude/skills/distributed-lock-review/SKILL.md

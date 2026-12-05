@@ -36,6 +36,7 @@ AI can generate code quickly. Shipping software requires more: understanding bus
 | Preset | Focus | Status |
 | --- | --- | --- |
 | **[`dotnet`](setups/dotnet/)** | ASP.NET Core, C#, EF Core, DDD/CQRS choices, Clean/Vertical Slice approaches, Razor, Blazor, DevOps, testing and reviews. | Included |
+| **[`aws-agentic-ai`](setups/aws-agentic-ai/)** | AWS agent workflows, RAG/context engineering, multi-tenant agent security, durable serverless orchestration, evaluation and cost controls. **Opt-in**; does not change your current cloud or local model provider. | Included |
 | **[`dotnet-maui`](overlays/maui-cross-platform/)** | All of `dotnet`, plus native MAUI XAML/MVVM, iOS, Android, macOS (Mac Catalyst), Windows (WinUI), Blazor Hybrid, offline sync, signing, tests and store releases. | Included |
 | **[`angular`](setups/angular/)** | Angular + TypeScript, standalone UI, signals/RxJS, typed API, testing and security. | Included |
 | **[`dotnet-angular`](setups/angular/)** | ASP.NET Core backend and Angular frontend combined preset. | Included |
@@ -91,6 +92,12 @@ python3 scripts/install.py --preset dotnet-angular --target /path/to/fullstack-a
 ```bash
 python3 scripts/install.py --preset ionic-angular --target /path/to/ionic-app
 python3 scripts/install.py --preset dotnet-ionic-angular --target /path/to/fullstack-ionic-app
+```
+
+**Preview** the AWS agentic AI setup (standalone, not required for local Qwen):
+
+```bash
+python3 scripts/install.py --preset aws-agentic-ai --target /path/to/agent-project
 ```
 
 **Preview** the full .NET + MAUI profile:

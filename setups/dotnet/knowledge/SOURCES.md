@@ -29,6 +29,10 @@
 - **NC06** — Nick public GitHub repositories and sample projects: https://github.com/elfocrash
 
 ## Anton Martyniuk (often misspelled Martinyk)
+- **AM10** — Distributed locking in .NET with Redis and PostgreSQL, newsletter 2026-12-04; full text read from the user's linked Gmail newsletter. Source URL: https://antondevtips.com/blog/distributed-locking-in-dotnet
+- **DL01** — DistributedLock library source and provider contracts: https://github.com/madelson/DistributedLock
+- **PG01** — PostgreSQL advisory lock documentation: https://www.postgresql.org/docs/current/explicit-locking.html
+- **MS21** — EF Core optimistic concurrency: https://learn.microsoft.com/en-us/ef/core/saving/concurrency
 - **AM01** — Combining Clean Architecture + Vertical Slices: https://antondevtips.com/blog/the-best-way-to-structure-your-dotnet-projects-with-clean-architecture-and-vertical-slices
 - **AM02** — Increasing EF Core read query performance: https://antondevtips.com/blog/how-to-increase-ef-core-performance-for-read-queries-in-dotnet
 - **AM03** — Top EF Core mistakes: https://antondevtips.com/blog/top-10-mistakes-developers-make-in-ef-core
