@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import re
 import sys
+import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT/'setups'/'dotnet'
 MAUI = ROOT/'overlays'/'maui-cross-platform'
@@ -55,5 +56,6 @@ print('Ionic agents:',len(list((IONIC/'.claude'/'agents').glob('*.md'))))
 if len(list((IONIC/'.claude'/'skills').glob('*/SKILL.md'))) < 10: errors.append('Missing Ionic skills')
 for err in errors: print('ERROR:',err)
 if errors: sys.exit(1)
+subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT/'tests')], check=True)
 print('PASS: file layout, basic metadata and sample-secret file extension checks.')
-print('NOTE: no actual .NET, Xcode, Android, UI, store or Claude invocation was run.')
+print('NOTE: no actual .NET, Xcode, Android, UI, store or model invocation was run.')

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Preview-first installer for reusable Claude project presets.
+"""Preview-first installer for reusable project presets.
 
 Usage:
     python3 scripts/install.py --preset dotnet-maui --target /path/to/app
     python3 scripts/install.py --preset dotnet-maui --target /path/to/app --apply
 
-No network calls; no shell commands; no deletions. Existing files are not
-replaced unless --apply --overwrite is explicitly supplied.
+No network calls. Existing instructions in dual/wbss can only be extended
+using --apply --merge-instructions. Legacy presets retain --overwrite.
 """
 from __future__ import annotations
 import argparse
@@ -41,11 +41,15 @@ def collect(base: Path, ignore: set[str]) -> dict[Path, Path]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular', 'aws-agentic-ai'), required=True)
+    parser.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular', 'aws-agentic-ai', 'dual', 'wbss'), required=True)
     parser.add_argument('--target', type=Path, required=True)
     parser.add_argument('--apply', action='store_true', help='Actually copy files (default: preview)')
     parser.add_argument('--overwrite', action='store_true', help='Replace conflicting files; BACK UP FIRST')
+    parser.add_argument('--merge-instructions', action='store_true',
+                        help='Allow dual/wbss to append shared guidance and the Claude import')
     args = parser.parse_args()
+    if args.merge_instructions and args.preset not in ('dual', 'wbss'):
+        parser.error('--merge-instructions requires dual or wbss')
     if args.overwrite and not args.apply:
         parser.error('--overwrite requires --apply')
     target = args.target.expanduser().resolve()
@@ -55,6 +59,9 @@ def main() -> int:
         parser.error('Target directory must already exist (create your app repository first)')
     if target.exists() and not target.is_dir():
         parser.error('Target must be a directory')
+    if args.preset in ('dual', 'wbss'):
+        from dual import install
+        return install(ROOT, target, args)
     merged = (collect(AWS_AGENTIC, {'README.md'}) if args.preset == 'aws-agentic-ai'
               else collect(ANGULAR, {'README.md', 'ANGULAR_CLAUDE_APPEND.md'}) if args.preset in ('angular', 'ionic-angular')
               else collect(BASE, {'README.md', 'HANDBOOK.md'}))
@@ -114,6 +121,6 @@ def main() -> int:
 if __name__ == '__main__':
     try:
         raise SystemExit(main())
-    except (OSError, RuntimeError) as error:
+    except (OSError, RuntimeError, ValueError) as error:
         print(f'ERROR: {error}', file=sys.stderr)
         raise SystemExit(1)
