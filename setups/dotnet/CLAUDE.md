@@ -29,6 +29,9 @@ Transform business requirements into maintainable, secure, observable and deploy
 ## Workflow
 Inspect → short implementation plan → select relevant `/skill` → implement a thin slice → tests → review security/performance/operability → run `bash scripts/quality-gate.sh` if present → concise evidence report. For small fixes keep this lightweight.
 
+## Token efficiency / evidence policy (when efficiency overlay is installed)
+Use `/efficient-task` for a single issue, `/failure-root-cause` after repeated failures and `/evidence-review` for independent verification. Default to no subagents for small tasks. Do not mark Done without the project-defined gates; run the deterministic verification receipt only when configured. Never inflate context by loading every handbook, never invent successful tests.
+
 ## Distributed coordination and idempotency
 In any multi-instance or background-job change, consult `knowledge/DISTRIBUTED_LOCKING.md` and `.claude/rules/dotnet-distributed-locking.md`; use `/distributed-lock-review` when coordinating cross-process work. Favor DB invariants and stable downstream idempotency over locks-only correctness. Lock loss/stale owners require explicit tests; do not install Redis or distributed locking libraries without a concrete reason.
 

@@ -47,3 +47,12 @@ jobs:
           test -f /tmp/ai-aws-agentic/.claude/skills/agent-security-review/SKILL.md
           test -f /tmp/ai-dotnet-locking/knowledge/DISTRIBUTED_LOCKING.md
           test -f /tmp/ai-dotnet-locking/.claude/skills/distributed-lock-review/SKILL.md
+
+      - name: Validate efficiency overlay and deterministic quality hook
+        run: |
+          python3 -m unittest discover -s tests -p 'test_quality_guard.py' -v
+          mkdir -p /tmp/ai-efficiency-app
+          python3 scripts/install.py --preset angular --overlay efficiency --target /tmp/ai-efficiency-app --apply
+          test -f /tmp/ai-efficiency-app/.claude/hooks/quality_guard.py
+          test -f /tmp/ai-efficiency-app/.claude/skills/efficient-task/SKILL.md
+          test -f /tmp/ai-efficiency-app/scripts/activate_quality_hook.py

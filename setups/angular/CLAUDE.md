@@ -35,6 +35,9 @@ Translate verified business requirements into secure, accessible, testable, main
 - Never claim a deploy, Lighthouse score, vulnerability scan or E2E/device test happened unless actually run.
 - Do not commit, publish, merge, change production infrastructure or incur costs unless explicitly authorized.
 
+## Token efficiency and verified completion (optional overlay)
+When `.claude/hooks/quality_guard.py` is installed, use `/efficient-task` and invoke `python3 .claude/hooks/quality_guard.py verify` after final code changes if approved project checks are configured. Do not run every available agent or reference file. A Stop hook nudge is not a CI pass; report exact evidence and unresolved blockers.
+
 ## Workflow routing
 - New product/architecture: `/angular-architecture`
 - Feature: `/angular-feature`

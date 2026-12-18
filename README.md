@@ -6,7 +6,7 @@
 
 **Claude Code · .NET / C# · Angular · Ionic / Capacitor · Blazor · .NET MAUI · iOS · Android · Windows · macOS**
 
-[Get started](#quick-start) · [Available setups](#available-setups) · [MAUI guide](overlays/maui-cross-platform/README.md) · [Angular guide](setups/angular/README.md) · [Ionic Capacitor guide](overlays/ionic-angular-capacitor/README.md) · [Engineering principles](#engineering-principles) · [Contribute](CONTRIBUTING.md)
+[Get started](#quick-start) · [Available setups](#available-setups) · [MAUI guide](overlays/maui-cross-platform/README.md) · [Angular guide](setups/angular/README.md) · [Ionic Capacitor guide](overlays/ionic-angular-capacitor/README.md) · [Efficiency & Quality](overlays/claude-efficiency/README.md) · [Engineering principles](#engineering-principles) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
@@ -42,6 +42,7 @@ AI can generate code quickly. Shipping software requires more: understanding bus
 | **[`dotnet-angular`](setups/angular/)** | ASP.NET Core backend and Angular frontend combined preset. | Included |
 | **[`ionic-angular`](overlays/ionic-angular-capacitor/)** | Angular + Ionic UI and Capacitor iOS/Android, native plugins, offline sync, auth, push, PWA and store delivery. | Included |
 | **[`dotnet-ionic-angular`](overlays/ionic-angular-capacitor/)** | .NET + Angular + Ionic/Capacitor mobile engineering in one repository. | Included |
+| **[`--overlay efficiency`](overlays/claude-efficiency/)** | Opt-in context savings, root-cause workflows and deterministic local quality receipts. Composable with any preset. | Included |
 | `devops-homelab` | Ansible, Jenkins, Docker, source control, secure deployment, monitoring. | Planned; not included |
 | `autonomous-delivery` | GitHub Projects orchestration, isolated workers, PR/CI gates, resumable issue processing. | Planned; not included |
 
@@ -105,6 +106,19 @@ python3 scripts/install.py --preset aws-agentic-ai --target /path/to/agent-proje
 ```bash
 python3 scripts/install.py --preset dotnet-maui --target /path/to/your-project
 ```
+
+**For lean task execution + project-specific quality checks**, add the opt-in overlay:
+
+```bash
+python3 scripts/install.py --preset dotnet --overlay efficiency --target /path/to/your-project
+python3 scripts/install.py --preset dotnet --overlay efficiency --target /path/to/your-project --apply
+# Then, from the target project directory:
+python3 scripts/activate_quality_hook.py     # preview
+python3 scripts/activate_quality_hook.py --apply
+# Review .claude/quality-gates.json, add real commands, enable it explicitly
+```
+
+[Read the efficiency and quality guide](overlays/claude-efficiency/README.md). Nothing is enforced until you explicitly configure the app-specific checks. The hook does not consume LLM tokens and avoids infinite retry loops. CI remains the source of truth.
 
 **Apply** only after reviewing the plan:
 
@@ -190,6 +204,10 @@ Native macOS AppKit, Linux GTK and WPF backends that appear in experimental MAUI
 **Major MAUI playbooks:** app architecture, feature implementation, UI/accessibility, toolchain diagnostics, offline synchronization, Blazor Hybrid, automated device tests, and separate Android, iOS and desktop release workflows.
 
 See the [MAUI profile README](overlays/maui-cross-platform/README.md) for a platform-by-platform test and release matrix, scope and example commands.
+
+## Claude Code quality and token efficiency
+
+Use one bounded GitHub Issue per session. Load on-demand skills only when relevant, default to zero extra subagents for a small fix, and stop repetitive speculative repair after two failed hypotheses. An opt-in **deterministic Stop hook** validates a successful, up-to-date receipt from commands chosen by each project owner; it never substitutes for CI, integration/device testing or human review. See [Efficiency & Quality](overlays/claude-efficiency/README.md).
 
 ## Engineering principles
 

@@ -21,6 +21,7 @@ MAUI = ROOT / 'overlays' / 'maui-cross-platform'
 ANGULAR = ROOT / 'setups' / 'angular'
 IONIC = ROOT / 'overlays' / 'ionic-angular-capacitor'
 AWS_AGENTIC = ROOT / 'setups' / 'aws-agentic-ai'
+EFFICIENCY = ROOT / 'overlays' / 'claude-efficiency'
 EXCLUDE = {'README.md', 'MAUI_CLAUDE_APPEND.md'}
 
 def digest(file: Path) -> str:
@@ -43,6 +44,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular', 'aws-agentic-ai'), required=True)
     parser.add_argument('--target', type=Path, required=True)
+    parser.add_argument('--overlay', action='append', choices=('efficiency',), default=[], help='Optional composable overlay (e.g. --overlay efficiency)')
     parser.add_argument('--apply', action='store_true', help='Actually copy files (default: preview)')
     parser.add_argument('--overwrite', action='store_true', help='Replace conflicting files; BACK UP FIRST')
     args = parser.parse_args()
@@ -69,6 +71,8 @@ def main() -> int:
         merged.update(overlay)  # explicit overlay wins only within preset payload
     if args.preset in ('ionic-angular', 'dotnet-ionic-angular'):
         merged.update(collect(IONIC, {'README.md', 'IONIC_CLAUDE_APPEND.md'}))
+    if 'efficiency' in args.overlay:
+        merged.update(collect(EFFICIENCY, {'README.md'}))
     actions: dict[str, list[Path]] = {'new': [], 'same': [], 'conflict': []}
     for rel, source in sorted(merged.items()):
         destination = target / rel
@@ -82,6 +86,8 @@ def main() -> int:
         else:
             actions['new'].append(rel)
     mode = 'APPLY' if args.apply else 'PREVIEW'
+    if args.overlay:
+        print('Overlays: ' + ', '.join(sorted(set(args.overlay))))
     print(f'{mode}: preset={args.preset}, target={target}')
     for key, title in [('new','NEW'), ('same','UNCHANGED'), ('conflict','CONFLICT')]:
         print(f'{title} ({len(actions[key])}):')
@@ -101,6 +107,8 @@ def main() -> int:
         print(f'COPIED {copied}. Conflicts skipped: {0 if args.overwrite else len(actions["conflict"])}.')
     else:
         print('DRY RUN ONLY. Re-run with --apply after reviewing the file plan.')
+    if 'efficiency' in args.overlay:
+        print('NOTE: efficiency hook is OPT-IN. Activate in target repo using scripts/activate_quality_hook.py and configure approved gates; see overlays/claude-efficiency/README.md.')
     if args.preset == 'aws-agentic-ai':
         print('NOTE: this is a standalone AWS-oriented setup; do not overwrite existing project/Claude instructions without review.')
     if args.preset == 'dotnet-maui':
