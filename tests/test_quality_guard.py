@@ -29,6 +29,7 @@ class QualityGuardTests(unittest.TestCase):
                      self.root / ".claude/quality-gates.example.json")
         self.env = os.environ.copy()
         self.env["CLAUDE_QUALITY_STATE_DIR"] = str(Path(self.temp.name) / "receipts")
+        self.env["HOME"] = str(Path(self.temp.name) / "home")
         self.run_cmd(["git", "init"], check=True)
         self.run_cmd(["git", "config", "user.email", "test@example.com"], check=True)
         self.run_cmd(["git", "config", "user.name", "Quality Test"], check=True)
@@ -106,7 +107,7 @@ class QualityGuardTests(unittest.TestCase):
         self.assertFalse(json.loads((self.root / ".claude/quality-gates.json").read_text())["enabled"])
         self.assertEqual(self.activate(apply=True).returncode, 0)
         self.assertEqual(len(json.loads(settings.read_text())["hooks"]["Stop"]), 2)
-        self.assertTrue((self.root / ".claude/settings.json.pre-efficiency.bak").exists())
+        self.assertEqual(len(list((Path(self.env["HOME"]) / ".claude" / "settings-backups").glob("*pre-efficiency.json"))), 1)
 
     def test_invalid_config_cannot_be_passed(self):
         self.configure()
