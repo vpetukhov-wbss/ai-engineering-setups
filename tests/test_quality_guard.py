@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Offline regression tests for efficiency quality guard and activation script."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+OVERLAY = ROOT / "overlays" / "claude-efficiency"
+GUARD = OVERLAY / ".claude" / "hooks" / "quality_guard.py"
+ACTIVATE = OVERLAY / "scripts" / "activate_quality_hook.py"
+
+
+class QualityGuardTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "app"
+        self.root.mkdir()
+        (self.root / ".claude" / "hooks").mkdir(parents=True)
+        (self.root / "scripts").mkdir()
+        shutil.copy2(GUARD, self.root / ".claude/hooks/quality_guard.py")
+        shutil.copy2(ACTIVATE, self.root / "scripts/activate_quality_hook.py")
+        shutil.copy2(OVERLAY / ".claude/quality-gates.example.json",
+                     self.root / ".claude/quality-gates.example.json")
+        self.env = os.environ.copy()
+        self.env["CLAUDE_QUALITY_STATE_DIR"] = str(Path(self.temp.name) / "receipts")
+        self.run_cmd(["git", "init"], check=True)
+        self.run_cmd(["git", "config", "user.email", "test@example.com"], check=True)
+        self.run_cmd(["git", "config", "user.name", "Quality Test"], check=True)
+        (self.root / "src.ts").write_text("export const n = 1;\n")
+        self.run_cmd(["git", "add", "src.ts"], check=True)
+        self.run_cmd(["git", "commit", "-m", "baseline"], check=True)
+
+    def run_cmd(self, args, data=None, check=False):
+        result = subprocess.run(args, cwd=self.root, input=data, text=True,
+                                capture_output=True, env=self.env, check=False, timeout=60)
+        if check:
+            self.assertEqual(result.returncode, 0, f"{args}: {result.stderr}\n{result.stdout}")
+        return result
+
+    def guard(self, mode, payload=None):
+        return self.run_cmd([sys.executable, ".claude/hooks/quality_guard.py", mode],
+                            json.dumps(payload or {}) if mode == "stop" else None)
+
+    def activate(self, apply=False):
+        return self.run_cmd([sys.executable, "scripts/activate_quality_hook.py"] +
+                            (["--apply"] if apply else []))
+
+    def configure(self, success=True):
+        cfg = {
+            "version": 1, "enabled": True,
+            "checks": [{"id": "test-command",
+                        "argv": [sys.executable, "-c", "print('OK')" if success else "raise SystemExit(4)"],
+                        "timeout_seconds": 30}]
+        }
+        (self.root / ".claude/quality-gates.json").write_text(json.dumps(cfg))
+
+    def test_disabled_default_does_not_block(self):
+        (self.root / "src.ts").write_text("export const n = 2;\n")
+        self.assertEqual(self.guard("stop").stdout, "")
+
+    def test_blocks_until_successful_verification_then_invalidates_on_edit(self):
+        self.configure()
+        (self.root / "src.ts").write_text("export const n = 2;\n")
+        blocked = self.guard("stop")
+        self.assertEqual(blocked.returncode, 0)
+        self.assertEqual(json.loads(blocked.stdout)["decision"], "block")
+        verification = self.guard("verify")
+        self.assertEqual(verification.returncode, 0, verification.stdout + verification.stderr)
+        self.assertIn("QUALITY PASS", verification.stdout)
+        self.assertEqual(self.guard("stop").stdout, "")
+        self.assertTrue(json.loads(self.guard("status").stdout)["receipt_valid"])
+        (self.root / "src.ts").write_text("export const n = 3;\n")
+        self.assertEqual(json.loads(self.guard("stop").stdout)["decision"], "block")
+
+    def test_failed_checks_do_not_issue_receipt(self):
+        self.configure(success=False)
+        (self.root / "new.cs").write_text("class A {}")
+        self.assertEqual(self.guard("verify").returncode, 1)
+        self.assertEqual(json.loads(self.guard("stop").stdout)["decision"], "block")
+
+    def test_stop_active_allows_honest_blocked_response(self):
+        self.configure()
+        (self.root / "src.ts").write_text("export const n = 4;\n")
+        self.assertIn("QUALITY NOT VERIFIED",
+                      json.loads(self.guard("stop", {"stop_hook_active": True}).stdout)["systemMessage"])
+
+    def test_activator_preserves_other_hooks_and_existing_permissions(self):
+        settings = self.root / ".claude/settings.json"
+        original = {"permissions": {"deny": ["Bash(rm -rf *)"]},
+                    "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo OK"}]}]}}
+        settings.write_text(json.dumps(original))
+        self.assertEqual(self.activate().returncode, 0)
+        self.assertEqual(json.loads(settings.read_text()), original)
+        result = self.activate(apply=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        updated = json.loads(settings.read_text())
+        self.assertEqual(updated["permissions"], original["permissions"])
+        self.assertEqual(len(updated["hooks"]["Stop"]), 2)
+        self.assertTrue((self.root / ".claude/quality-gates.json").exists())
+        self.assertFalse(json.loads((self.root / ".claude/quality-gates.json").read_text())["enabled"])
+        self.assertEqual(self.activate(apply=True).returncode, 0)
+        self.assertEqual(len(json.loads(settings.read_text())["hooks"]["Stop"]), 2)
+        self.assertTrue((self.root / ".claude/settings.json.pre-efficiency.bak").exists())
+
+    def test_invalid_config_cannot_be_passed(self):
+        self.configure()
+        (self.root / "src.ts").write_text("export const n = 6;\n")
+        self.assertEqual(self.guard("verify").returncode, 0)
+        (self.root / ".claude/quality-gates.json").write_text("{ broken json")
+        self.assertNotEqual(self.guard("verify").returncode, 0)
+        self.assertEqual(json.loads(self.guard("stop").stdout)["decision"], "block")
+
+
+if __name__ == "__main__":
+    unittest.main()
