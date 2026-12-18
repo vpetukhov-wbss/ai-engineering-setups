@@ -64,12 +64,16 @@ def main() -> int:
         return 0
     settings.parent.mkdir(parents=True, exist_ok=True)
     if settings.exists() and updated != existing:
-        backup = settings.with_name("settings.json.pre-efficiency.bak")
+        import hashlib
+        backup_dir = Path.home() / ".claude" / "settings-backups"
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        suffix = hashlib.sha256(str(root.resolve()).encode()).hexdigest()[:16]
+        backup = backup_dir / f"{suffix}-pre-efficiency.json"
         if backup.exists():
-            print("Backup already exists; refusing to overwrite. Save it elsewhere first.",file=sys.stderr)
+            print("Backup already exists; refusing to overwrite. Save it elsewhere first.", file=sys.stderr)
             return 2
         shutil.copy2(settings, backup)
-        print("Backup:", backup)
+        print("Backup (outside repo):", backup)
     if updated != existing or not settings.exists():
         settings.write_text(json.dumps(updated, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if not config.exists():
