@@ -50,9 +50,19 @@ jobs:
 
       - name: Validate efficiency overlay and deterministic quality hook
         run: |
-          python3 -m unittest discover -s tests -p 'test_quality_guard.py' -v
+          python3 -m unittest discover -s tests -v
           mkdir -p /tmp/ai-efficiency-app
           python3 scripts/install.py --preset angular --overlay efficiency --target /tmp/ai-efficiency-app --apply
           test -f /tmp/ai-efficiency-app/.claude/hooks/quality_guard.py
           test -f /tmp/ai-efficiency-app/.claude/skills/efficient-task/SKILL.md
           test -f /tmp/ai-efficiency-app/scripts/activate_quality_hook.py
+
+  validate-global-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Validate global profile and preset installation on Windows
+        run: python -m unittest discover -s tests -p test_install_global.py -v

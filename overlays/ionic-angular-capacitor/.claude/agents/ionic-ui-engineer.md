@@ -1,6 +1,7 @@
 ---
 name: ionic-ui-engineer
 description: "Mobile Ionic screens, accessibility, navigation and Angular state."
+model: sonnet
 ---
 
 # ionic-ui-engineer

@@ -1,6 +1,7 @@
 ---
 name: capacitor-plugin-engineer
 description: "Native plugin integration for Android iOS with web fallbacks."
+model: sonnet
 ---
 
 # capacitor-plugin-engineer

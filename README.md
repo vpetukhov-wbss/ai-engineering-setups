@@ -6,7 +6,7 @@
 
 **Claude Code · .NET / C# · Angular · Ionic / Capacitor · Blazor · .NET MAUI · iOS · Android · Windows · macOS**
 
-[Get started](#quick-start) · [Available setups](#available-setups) · [MAUI guide](overlays/maui-cross-platform/README.md) · [Angular guide](setups/angular/README.md) · [Ionic Capacitor guide](overlays/ionic-angular-capacitor/README.md) · [Efficiency & Quality](overlays/claude-efficiency/README.md) · [Engineering principles](#engineering-principles) · [Contribute](CONTRIBUTING.md)
+[Get started](#quick-start) · [Global installation](docs/GLOBAL_CLAUDE_PROFILE.md) · [Available setups](#available-setups) · [MAUI guide](overlays/maui-cross-platform/README.md) · [Angular guide](setups/angular/README.md) · [Ionic Capacitor guide](overlays/ionic-angular-capacitor/README.md) · [Efficiency & Quality](overlays/claude-efficiency/README.md) · [Engineering principles](#engineering-principles) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
@@ -42,7 +42,8 @@ AI can generate code quickly. Shipping software requires more: understanding bus
 | **[`dotnet-angular`](setups/angular/)** | ASP.NET Core backend and Angular frontend combined preset. | Included |
 | **[`ionic-angular`](overlays/ionic-angular-capacitor/)** | Angular + Ionic UI and Capacitor iOS/Android, native plugins, offline sync, auth, push, PWA and store delivery. | Included |
 | **[`dotnet-ionic-angular`](overlays/ionic-angular-capacitor/)** | .NET + Angular + Ionic/Capacitor mobile engineering in one repository. | Included |
-| **[`--overlay efficiency`](overlays/claude-efficiency/)** | Opt-in context savings, root-cause workflows and deterministic local quality receipts. Composable with any preset. | Included |
+| **[Efficiency](overlays/claude-efficiency/)** | Context-aware workflows and optional deterministic local quality receipts. Included with every preset by default. | Included |
+| **[Global profile](docs/GLOBAL_CLAUDE_PROFILE.md)** | One-time user-level defaults, common rules and skills for existing and future projects. | Included |
 | `devops-homelab` | Ansible, Jenkins, Docker, source control, secure deployment, monitoring. | Planned; not included |
 | `autonomous-delivery` | GitHub Projects orchestration, isolated workers, PR/CI gates, resumable issue processing. | Planned; not included |
 
@@ -74,6 +75,26 @@ cd ai-engineering-setups
 ```
 
 The repository is publicly accessible at the URL above. If you downloaded its ZIP, open the extracted folder.
+
+### One-time global efficiency profile (recommended)
+
+Run from this repository on each development machine. It applies to every Claude Code project sharing that local configuration, and preserves locally customized instructions.
+
+```powershell
+# Windows
+py -3 scripts/install-global.py --harden
+py -3 scripts/install-global.py --apply --harden
+```
+
+```bash
+# macOS / Linux
+python3 scripts/install-global.py --harden
+python3 scripts/install-global.py --apply --harden
+```
+
+The installer creates private backups, installs common skills/rules, and normalizes model defaults without limiting higher effort or explicit specialist models. Use `--projects-root <parent>` (repeatable) to add the project overlay in bulk to configured direct child Git checkouts. Existing files are preserved. See the [complete global setup, update and rollback guide](docs/GLOBAL_CLAUDE_PROFILE.md).
+
+### Stack presets
 
 **Preview** a .NET setup installation into an existing application:
 
@@ -107,11 +128,11 @@ python3 scripts/install.py --preset aws-agentic-ai --target /path/to/agent-proje
 python3 scripts/install.py --preset dotnet-maui --target /path/to/your-project
 ```
 
-**For lean task execution + project-specific quality checks**, add the opt-in overlay:
+**All presets include the efficiency overlay by default.** Use `--no-efficiency` to opt out. For an existing configured repository, add just the efficiency files:
 
 ```bash
-python3 scripts/install.py --preset dotnet --overlay efficiency --target /path/to/your-project
-python3 scripts/install.py --preset dotnet --overlay efficiency --target /path/to/your-project --apply
+python3 scripts/install.py --efficiency-only --target /path/to/your-project
+python3 scripts/install.py --efficiency-only --target /path/to/your-project --apply
 # Then, from the target project directory:
 python3 scripts/activate_quality_hook.py     # preview
 python3 scripts/activate_quality_hook.py --apply
@@ -143,7 +164,7 @@ If your project already has a `CLAUDE.md`, copy the relevant guidance from [`MAU
 
 ### Global vs. per-project
 
-Prefer **per-project installs**. Keep the reusable upstream content here, and customize a copy inside each application repository. Avoid setting product-specific assumptions globally across unrelated projects.
+Install the global profile once for shared behavioral guidance and model defaults. Stack presets and project-specific business rules, commands, MCP configuration and optional quality checks remain with each application. Do not copy private memory or credentials between repositories.
 
 ## Repository map
 
@@ -154,6 +175,7 @@ ai-engineering-setups/
 ├── CONTRIBUTING.md               # Changes, validation and source attribution
 ├── SECURITY.md                   # Safe publication and reporting
 ├── scripts/
+│   ├── install-global.py         # Global profile, backup/rollback, bulk additions
 │   ├── install.py                # Dry-run-first preset installer
 │   └── validate-repository.py   # Checks structure and skill metadata
 ├── setups/
@@ -207,7 +229,7 @@ See the [MAUI profile README](overlays/maui-cross-platform/README.md) for a plat
 
 ## Claude Code quality and token efficiency
 
-Use one bounded GitHub Issue per session. Load on-demand skills only when relevant, default to zero extra subagents for a small fix, and stop repetitive speculative repair after two failed hypotheses. An opt-in **deterministic Stop hook** validates a successful, up-to-date receipt from commands chosen by each project owner; it never substitutes for CI, integration/device testing or human review. See [Efficiency & Quality](overlays/claude-efficiency/README.md).
+Focus each session on a coherent task. Load relevant skills and document sections, expand coverage when required, use specialist agents when evidence or risk warrants, and change the investigation method when repeated repair hypotheses fail. An opt-in **deterministic Stop hook** validates a successful, up-to-date receipt from commands chosen by each project owner; it never substitutes for CI, integration/device testing or human review. See [Efficiency & Quality](overlays/claude-efficiency/README.md).
 
 ## Engineering principles
 
@@ -234,6 +256,7 @@ The `.NET` foundation synthesizes publicly available knowledge associated with *
 
 ```bash
 python3 scripts/validate-repository.py
+python3 -m unittest discover -s tests -v
 python3 scripts/install.py --preset dotnet-maui --target /tmp/sample-app
 ```
 
@@ -246,6 +269,7 @@ Repository validation checks file layout, frontmatter and safety-sensitive sampl
 - [x] Angular frontend and .NET + Angular presets.
 - [x] Ionic Angular Capacitor mobile and .NET + Ionic combined presets.
 - [x] Idempotent, preview-first installation and structural validation.
+- [x] Global efficiency profile and additive multi-project installation with private backups.
 - [ ] Issue-driven, resumable autonomous development orchestrator.
 - [ ] DevOps/HomeLab infrastructure profile with Jenkins and Ansible.
 - [ ] Example reference app and verified multi-OS CI pipelines.

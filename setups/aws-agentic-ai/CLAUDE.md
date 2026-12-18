@@ -32,6 +32,11 @@ Build safe, measurable and maintainable AI agent systems using AWS services **on
 - Monitor cost, throttle/cache/rate limits, tool failure, stale context, tenant noisy-neighbor impact, p50/p95 latency, completion and unsafe action rates.
 - CI verifies schemas, policy tests, tool authorization, privacy, cross-tenant negatives and workflow evals. Report actual executed checks.
 
+## Context and verified delivery
+- Use scoped rules and relevant skills, and read long docs by heading, identifier and section. Include related invariants, owner decisions and contracts; expand when evidence requires it. Verify claims against current code/tests.
+- Keep project facts and memory indexes concise; preserve detailed knowledge in linked topics. Start a fresh session for unrelated work after saving essential handoff context.
+- Use Sonnet for routine tasks and escalate model, effort or independent review when complexity or risk warrants. Reproduce failures before fixing and run relevant approved checks after the final change. Use `/efficient-task`, `/failure-root-cause` and `/evidence-review` when installed; never treat a local receipt as a CI pass.
+
 ## Useful skills and references
 - `/agent-architecture`: choose architecture/pattern with ADR and costs.
 - `/rag-evaluation`: evaluate source writing, retrieval, embeddings and groundedness.

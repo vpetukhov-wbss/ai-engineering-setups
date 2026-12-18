@@ -11,6 +11,7 @@ replaced unless --apply --overwrite is explicitly supplied.
 from __future__ import annotations
 import argparse
 import hashlib
+import stat
 from pathlib import Path
 import shutil
 import sys
@@ -35,29 +36,57 @@ def collect(base: Path, ignore: set[str]) -> dict[Path, Path]:
         if not file.is_file():
             continue
         relative = file.relative_to(base)
-        if relative.as_posix() in ignore or file.name == '.DS_Store':
+        if (relative.as_posix() in ignore or file.name == '.DS_Store'
+                or '__pycache__' in relative.parts or file.suffix in {'.pyc', '.pyo'}):
             continue
         files[relative] = file
     return files
 
+def safe_destination(root: Path, rel: Path) -> Path:
+    dest = root
+    for part in rel.parts:
+        dest = dest / part
+        try:
+            reparse = bool(getattr(dest.lstat(), 'st_file_attributes', 0) &
+                           getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0))
+        except FileNotFoundError:
+            reparse = False
+        if dest.is_symlink() or reparse:
+            raise RuntimeError(f'Unsafe link or junction in target: {rel}')
+        if dest != root / rel and dest.exists() and not dest.is_dir():
+            raise RuntimeError(f'Target parent is not a directory: {rel}')
+    if not dest.resolve().is_relative_to(root):
+        raise RuntimeError(f'Target escapes repository: {rel}')
+    return dest
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular', 'aws-agentic-ai'), required=True)
+    choice = parser.add_mutually_exclusive_group(required=True)
+    choice.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular', 'aws-agentic-ai'))
+    choice.add_argument('--efficiency-only', action='store_true', help='Add common efficiency files to an existing project without a stack preset')
+    parser.add_argument('--no-efficiency', action='store_true', help='Opt out of the default efficiency overlay')
     parser.add_argument('--target', type=Path, required=True)
     parser.add_argument('--overlay', action='append', choices=('efficiency',), default=[], help='Optional composable overlay (e.g. --overlay efficiency)')
     parser.add_argument('--apply', action='store_true', help='Actually copy files (default: preview)')
     parser.add_argument('--overwrite', action='store_true', help='Replace conflicting files; BACK UP FIRST')
     args = parser.parse_args()
+    if args.no_efficiency and (args.efficiency_only or args.overlay):
+        parser.error('--no-efficiency conflicts with --efficiency-only or --overlay efficiency')
+    if args.efficiency_only and args.overwrite:
+        parser.error('--efficiency-only preserves all existing files')
+    if not args.no_efficiency and 'efficiency' not in args.overlay:
+        args.overlay.append('efficiency')
     if args.overwrite and not args.apply:
         parser.error('--overwrite requires --apply')
     target = args.target.expanduser().resolve()
-    if target == ROOT or ROOT in target.parents:
+    if target == ROOT or ROOT in target.parents or target in ROOT.parents:
         parser.error('Target must be a separate application repository, not this setup repository')
     if not target.is_dir() and args.apply:
         parser.error('Target directory must already exist (create your app repository first)')
     if target.exists() and not target.is_dir():
         parser.error('Target must be a directory')
-    merged = (collect(AWS_AGENTIC, {'README.md'}) if args.preset == 'aws-agentic-ai'
+    merged = ({} if args.efficiency_only else collect(AWS_AGENTIC, {'README.md'}) if args.preset == 'aws-agentic-ai'
               else collect(ANGULAR, {'README.md', 'ANGULAR_CLAUDE_APPEND.md'}) if args.preset in ('angular', 'ionic-angular')
               else collect(BASE, {'README.md', 'HANDBOOK.md'}))
     if args.preset in ('dotnet-angular','dotnet-ionic-angular'):
@@ -75,7 +104,7 @@ def main() -> int:
         merged.update(collect(EFFICIENCY, {'README.md'}))
     actions: dict[str, list[Path]] = {'new': [], 'same': [], 'conflict': []}
     for rel, source in sorted(merged.items()):
-        destination = target / rel
+        destination = safe_destination(target, rel)
         if destination.exists() or destination.is_symlink():
             if not destination.is_file() or destination.is_symlink():
                 actions['conflict'].append(rel)
@@ -88,7 +117,7 @@ def main() -> int:
     mode = 'APPLY' if args.apply else 'PREVIEW'
     if args.overlay:
         print('Overlays: ' + ', '.join(sorted(set(args.overlay))))
-    print(f'{mode}: preset={args.preset}, target={target}')
+    print(f"{mode}: preset={args.preset or 'efficiency-only'}, target={target}")
     for key, title in [('new','NEW'), ('same','UNCHANGED'), ('conflict','CONFLICT')]:
         print(f'{title} ({len(actions[key])}):')
         for rel in actions[key]:
@@ -97,9 +126,9 @@ def main() -> int:
         copied = 0
         for rel in [*actions['new'], *(actions['conflict'] if args.overwrite else [])]:
             source = merged[rel]
-            dest = target / rel
-            if dest.is_symlink():
-                print(f'SKIP unsafe symlink: {rel}', file=sys.stderr)
+            dest = safe_destination(target, rel)
+            if dest.exists() and (not args.overwrite or not dest.is_file()):
+                print(f'SKIP existing destination: {rel}', file=sys.stderr)
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, dest)
@@ -108,7 +137,7 @@ def main() -> int:
     else:
         print('DRY RUN ONLY. Re-run with --apply after reviewing the file plan.')
     if 'efficiency' in args.overlay:
-        print('NOTE: efficiency hook is OPT-IN. Activate in target repo using scripts/activate_quality_hook.py and configure approved gates; see overlays/claude-efficiency/README.md.')
+        print('NOTE: efficiency files installed by default; the quality hook is optional and disabled until explicitly configured. See overlays/claude-efficiency/README.md.')
     if args.preset == 'aws-agentic-ai':
         print('NOTE: this is a standalone AWS-oriented setup; do not overwrite existing project/Claude instructions without review.')
     if args.preset == 'dotnet-maui':

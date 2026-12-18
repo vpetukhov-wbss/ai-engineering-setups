@@ -1,6 +1,7 @@
 ---
 name: angular-ui-engineer
 description: "Implement Angular standalone UI with accessible templates, styles and focused components."
+model: sonnet
 ---
 
 # Role

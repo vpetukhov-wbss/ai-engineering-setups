@@ -1,12 +1,12 @@
 # Claude Efficiency & Quality Engineering overlay
 
-This **opt-in overlay** improves the existing .NET, Angular, MAUI and Ionic setups without duplicating them. It does **not** create an unlimited Claude subscription or promise that model output will be perfect.
+This overlay is **included by default** in all presets and can be added to existing projects without selecting a stack. Use the [global profile](../../docs/GLOBAL_CLAUDE_PROFILE.md) once per machine for shared rules, skills and model defaults. It does **not** create an unlimited Claude subscription or promise that model output will be perfect.
 
 ## What changes
 
-- **Context budget:** read the closest relevant files and current requirements, not full reference handbooks each turn.
-- **Agent budget:** default 0 extra agents for a small change; 1 specialist read-only reviewer for high-risk changes.
-- **Error policy:** targeted reproduce -> smallest fix -> targeted test -> full required gates; after 2 speculative failures, report a blocker instead of repeating.
+- **Context budget:** read relevant document sections, current requirements, related invariants and source; expand coverage when evidence requires it.
+- **Agent budget:** default to no extra agents for small changes; use an independent specialist reviewer or stronger model for high-risk changes.
+- **Error policy:** targeted reproduce -> smallest fix -> targeted test -> full required gates; when speculative attempts fail, change the investigation method and continue from evidence or report a concrete blocker.
 - **Deterministic quality gate:** a local Python Stop hook checks a receipt based on modified source files and *approved* build/test commands. **No extra LLM call.**
 - **Honest limits:** the Stop hook gives one nudge and then permits a turn to end; protected CI and human review are still required for final assurance.
 
@@ -15,11 +15,11 @@ This **opt-in overlay** improves the existing .NET, Angular, MAUI and Ionic setu
 ```bash
 git clone https://github.com/vpetukhov-wbss/ai-engineering-setups.git
 cd ai-engineering-setups
-python3 scripts/install.py --preset dotnet --overlay efficiency --target /path/to/your-app
-python3 scripts/install.py --preset dotnet --overlay efficiency --target /path/to/your-app --apply
+python3 scripts/install.py --efficiency-only --target /path/to/your-app
+python3 scripts/install.py --efficiency-only --target /path/to/your-app --apply
 ```
 
-Replace `dotnet` with `angular`, `dotnet-angular`, `dotnet-maui`, `ionic-angular` or `dotnet-ionic-angular`. In an existing project, the installer skips conflicting paths: **inspect and manually merge conflicts**; do not use `--overwrite` blindly.
+The existing-project command works for every stack. Use `--preset <name>` for a new stack-specific install. In an existing project, the installer skips conflicting paths: **inspect and manually merge conflicts**; do not use `--overwrite` blindly.
 
 Then open **a terminal in your application repo** (not this upstream repo):
 
@@ -52,7 +52,7 @@ The hook is triggered automatically only after manual activation in `.claude/set
 
 ## Important limitations and safeguards
 
-- Only **modified or untracked code/config files** are included in the hash; no assurance about unchanged regressions or external systems.
+- The current Git HEAD, modified or untracked code/config files, and approved gate configuration bind the receipt; no assurance about unchanged regressions or external systems.
 - Gate commands are explicitly provided by the project owner as **argv arrays**, no shell evaluation. Treat that JSON as executable policy; review it before enabling.
 - Receipts are kept under `~/.claude/quality-receipts/` (or `CLAUDE_QUALITY_STATE_DIR`) rather than committed to the project.
 - The hook allows an honest BLOCKED/NOT TESTED response after one continuation, even if a gate cannot run. **Do not bypass required CI or approve production just because a receipt exists.**

@@ -43,7 +43,7 @@ def project_root(hint: Path) -> Path:
     return Path(os.fsdecode(raw).strip()).resolve() if raw else hint.resolve()
 
 
-def file_snapshot(root: Path) -> str | None:
+def file_snapshot(root: Path) -> tuple[str, bool] | None:
     """Hash relevant tracked edits plus untracked sources, not unrelated docs/logs."""
     tracked = git(root, "diff", "--name-only", "-z", "HEAD")
     if tracked is None:
@@ -55,9 +55,11 @@ def file_snapshot(root: Path) -> str | None:
     names = {os.fsdecode(p) for p in (tracked + others).split(b"\0") if p}
     relevant = sorted(p for p in names if Path(p).suffix.lower() in SUFFIXES
                       and not p.startswith(".claude/") and not p.startswith(".git/"))
-    if not relevant:
-        return ""
     h = hashlib.sha256()
+    head = git(root, "rev-parse", "--verify", "HEAD")
+    if head is None and (git(root, "rev-parse", "--is-inside-work-tree") or b"").strip() != b"true":
+        return None
+    h.update(b"HEAD\0" + (head.strip() if head else b"UNBORN") + b"\0")
     for name in relevant:
         h.update(name.encode("utf-8", "surrogateescape") + b"\0")
         p = root / name
@@ -68,7 +70,7 @@ def file_snapshot(root: Path) -> str | None:
         with p.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 h.update(chunk)
-    return h.hexdigest()
+    return h.hexdigest(), bool(relevant)
 
 
 def read_config(root: Path) -> tuple[dict | None, str]:
@@ -92,7 +94,7 @@ def receipt_path(root: Path) -> Path:
 def receipt_valid(root: Path, signature: str, cfg_hash: str) -> bool:
     try:
         value = json.loads(receipt_path(root).read_text(encoding="utf-8"))
-        return value.get("signature") == signature and value.get("config_sha256") == cfg_hash \
+        return isinstance(value, dict) and value.get("signature") == signature and value.get("config_sha256") == cfg_hash \
             and value.get("status") == "passed"
     except (OSError, ValueError, TypeError):
         return False
@@ -147,12 +149,13 @@ def verify(root: Path) -> int:
             return 1
         print(f"PASS {name}")
     after = file_snapshot(root)
-    if after is None or before != after:
-        print("NOT VERIFIED: changed files during checks; re-run verification.")
+    _, after_cfg_hash = read_config(root)
+    if after is None or before != after or cfg_hash != after_cfg_hash:
+        print("NOT VERIFIED: changed files or quality config during checks; re-run verification.")
         return 1
     target = receipt_path(root)
     target.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"status": "passed", "signature": after, "config_sha256": cfg_hash, "timestamp": int(time.time())}
+    payload = {"status": "passed", "signature": after[0], "config_sha256": cfg_hash, "timestamp": int(time.time())}
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent,
                                      prefix="quality-", suffix=".tmp", delete=False) as handle:
         json.dump(payload, handle)
@@ -176,7 +179,7 @@ def stop(root: Path) -> int:
     if signature is None:
         print(json.dumps({"systemMessage": "Quality guard: git unavailable, unable to enforce."}))
         return 0
-    if signature == "" or receipt_valid(root, signature, cfg_hash):
+    if not signature[1] or receipt_valid(root, signature[0], cfg_hash):
         return 0
     if hook_input.get("stop_hook_active"):
         # Prevent endless Claude continuation / rate-limit burn. Real CI is final guard.
@@ -195,8 +198,8 @@ def status(root: Path) -> int:
     signature = file_snapshot(root)
     enabled = cfg is not None and cfg.get("enabled") is True
     print(json.dumps({"enabled": enabled, "git_snapshot_available": signature is not None,
-                      "changed_code": bool(signature), "receipt_valid":
-                      enabled and signature is not None and receipt_valid(root, signature, ch)}, indent=2))
+                      "changed_code": signature is not None and signature[1], "receipt_valid":
+                      enabled and signature is not None and receipt_valid(root, signature[0], ch)}, indent=2))
     return 0
 
 

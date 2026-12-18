@@ -30,6 +30,7 @@ class QualityGuardTests(unittest.TestCase):
         self.env = os.environ.copy()
         self.env["CLAUDE_QUALITY_STATE_DIR"] = str(Path(self.temp.name) / "receipts")
         self.env["HOME"] = str(Path(self.temp.name) / "home")
+        self.env["USERPROFILE"] = self.env["HOME"]
         self.run_cmd(["git", "init"], check=True)
         self.run_cmd(["git", "config", "user.email", "test@example.com"], check=True)
         self.run_cmd(["git", "config", "user.name", "Quality Test"], check=True)
@@ -108,6 +109,41 @@ class QualityGuardTests(unittest.TestCase):
         self.assertEqual(self.activate(apply=True).returncode, 0)
         self.assertEqual(len(json.loads(settings.read_text())["hooks"]["Stop"]), 2)
         self.assertEqual(len(list((Path(self.env["HOME"]) / ".claude" / "settings-backups").glob("*pre-efficiency.json"))), 1)
+
+    def test_receipt_invalidated_when_base_commit_changes(self):
+        self.configure()
+        (self.root / "src.ts").write_text("export const n = 2;\n")
+        self.assertEqual(self.guard("verify").returncode, 0)
+        (self.root / "README.md").write_text("A new base commit.")
+        self.run_cmd(["git", "add", "README.md"], check=True)
+        self.run_cmd(["git", "commit", "-m", "other change"], check=True)
+        self.assertFalse(json.loads(self.guard("status").stdout)["receipt_valid"])
+        self.assertEqual(json.loads(self.guard("stop").stdout)["decision"], "block")
+
+    def test_clean_tree_receipts_are_bound_to_head(self):
+        # Track the fixture's installer script. Claude settings are outside the
+        # source snapshot so no untracked source change remains.
+        self.run_cmd(["git", "add", "scripts/activate_quality_hook.py"], check=True)
+        self.run_cmd(["git", "commit", "-m", "track helper"], check=True)
+        self.configure()
+        self.assertEqual(self.guard("verify").returncode, 0)
+        data = json.loads(self.guard("status").stdout)
+        self.assertFalse(data["changed_code"])
+        self.assertTrue(data["receipt_valid"])
+        self.run_cmd(["git", "commit", "--allow-empty", "-m", "new base"], check=True)
+        self.assertFalse(json.loads(self.guard("status").stdout)["receipt_valid"])
+        self.assertEqual(self.guard("stop").stdout, "")
+
+    def test_config_modified_during_check_cannot_issue_receipt(self):
+        self.configure()
+        (self.root / "src.ts").write_text("export const n = 3;\n")
+        config = self.root / ".claude/quality-gates.json"
+        data = json.loads(config.read_text())
+        data["checks"][0]["argv"] = [sys.executable, "-c",
+            "import json;from pathlib import Path;p=Path('.claude/quality-gates.json');c=json.loads(p.read_text());c['extra']='changed';p.write_text(json.dumps(c))"]
+        config.write_text(json.dumps(data))
+        self.assertNotEqual(self.guard("verify").returncode, 0)
+        self.assertFalse(json.loads(self.guard("status").stdout)["receipt_valid"])
 
     def test_invalid_config_cannot_be_passed(self):
         self.configure()

@@ -1,6 +1,7 @@
 ---
 name: angular-accessibility-auditor
 description: "Review a11y semantics, keyboard, focus, contrast and assistive technology support."
+model: sonnet
 ---
 
 # Role

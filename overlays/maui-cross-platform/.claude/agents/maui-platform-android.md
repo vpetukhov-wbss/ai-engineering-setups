@@ -2,6 +2,7 @@
 name: maui-platform-android
 description: "Use for Android MAUI platform services, permissions, lifecycle, API compatibility, AAB packaging and Play rollout."
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet
 ---
 
 # maui-platform-android

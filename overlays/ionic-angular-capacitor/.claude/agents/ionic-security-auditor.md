@@ -1,6 +1,7 @@
 ---
 name: ionic-security-auditor
 description: "Mobile authentication, WebView and device data security."
+model: inherit
 ---
 
 # ionic-security-auditor

@@ -9,6 +9,6 @@ description: "Stop repeated Claude patch loops; isolate reproducible root cause 
 3. State one causal hypothesis and the observable evidence that would confirm or disprove it.
 4. Reproduce in the smallest targeted test or command. Make the smallest reversible change.
 5. Re-run the failing check; then run the dependent regression gate.
-6. If two repair hypotheses fail, **stop guessing**. Report blocker, failing command, evidence, and exact missing information. Do not hide failing tests or disable validation.
+6. If repeated repair hypotheses fail, stop guessing and change the investigation method. Continue when new evidence supports a fix; otherwise report the blocker, failing command, evidence and missing information. Do not hide failing tests or disable validation.
 7. Never regenerate native Android/iOS projects, rewrite migrations, delete locks/branches, or change secrets as a 'fix' without explicit authorization.
 
