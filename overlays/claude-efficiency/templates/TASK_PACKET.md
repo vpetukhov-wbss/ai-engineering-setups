@@ -12,4 +12,3 @@ Verification and rollback:
 Unresolved blockers:
 
 Execution policy: 1 focused Claude session, 0 subagents by default, at most 2 speculative repair iterations before root-cause escalation. Stop with a truthful blocker rather than rewriting the whole system.
-

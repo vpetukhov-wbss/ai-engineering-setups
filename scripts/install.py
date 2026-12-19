@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Preview-first installer for reusable Claude project presets.
+"""Preview-first installer for reusable project presets.
 
 Usage:
     python3 scripts/install.py --preset dotnet-maui --target /path/to/app
     python3 scripts/install.py --preset dotnet-maui --target /path/to/app --apply
 
-No network calls; no shell commands; no deletions. Existing files are not
-replaced unless --apply --overwrite is explicitly supplied.
+No network calls. Existing instructions in dual/wbss can only be extended
+using --apply --merge-instructions. Legacy presets retain --overwrite.
 """
 from __future__ import annotations
 import argparse
@@ -63,18 +63,22 @@ def safe_destination(root: Path, rel: Path) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     choice = parser.add_mutually_exclusive_group(required=True)
-    choice.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular', 'aws-agentic-ai'))
+    choice.add_argument('--preset', choices=('dotnet', 'dotnet-maui', 'angular', 'dotnet-angular', 'ionic-angular', 'dotnet-ionic-angular', 'aws-agentic-ai', 'dual', 'wbss'))
     choice.add_argument('--efficiency-only', action='store_true', help='Add common efficiency files to an existing project without a stack preset')
     parser.add_argument('--no-efficiency', action='store_true', help='Opt out of the default efficiency overlay')
     parser.add_argument('--target', type=Path, required=True)
     parser.add_argument('--overlay', action='append', choices=('efficiency',), default=[], help='Optional composable overlay (e.g. --overlay efficiency)')
     parser.add_argument('--apply', action='store_true', help='Actually copy files (default: preview)')
     parser.add_argument('--overwrite', action='store_true', help='Replace conflicting files; BACK UP FIRST')
+    parser.add_argument('--merge-instructions', action='store_true',
+                        help='Allow dual/wbss to append shared guidance and the Claude import')
     args = parser.parse_args()
     if args.no_efficiency and (args.efficiency_only or args.overlay):
         parser.error('--no-efficiency conflicts with --efficiency-only or --overlay efficiency')
     if args.efficiency_only and args.overwrite:
         parser.error('--efficiency-only preserves all existing files')
+    if args.merge_instructions and args.preset not in ('dual', 'wbss'):
+        parser.error('--merge-instructions requires dual or wbss')
     if not args.no_efficiency and 'efficiency' not in args.overlay:
         args.overlay.append('efficiency')
     if args.overwrite and not args.apply:
@@ -86,6 +90,11 @@ def main() -> int:
         parser.error('Target directory must already exist (create your app repository first)')
     if target.exists() and not target.is_dir():
         parser.error('Target must be a directory')
+    if args.preset in ('dual', 'wbss'):
+        from dual import install
+        extra = {rel.as_posix(): source.read_bytes()
+                 for rel, source in collect(EFFICIENCY, {'README.md'}).items()} if 'efficiency' in args.overlay else {}
+        return install(ROOT, target, args, extra)
     merged = ({} if args.efficiency_only else collect(AWS_AGENTIC, {'README.md'}) if args.preset == 'aws-agentic-ai'
               else collect(ANGULAR, {'README.md', 'ANGULAR_CLAUDE_APPEND.md'}) if args.preset in ('angular', 'ionic-angular')
               else collect(BASE, {'README.md', 'HANDBOOK.md'}))
@@ -151,6 +160,6 @@ def main() -> int:
 if __name__ == '__main__':
     try:
         raise SystemExit(main())
-    except (OSError, RuntimeError) as error:
+    except (OSError, RuntimeError, ValueError) as error:
         print(f'ERROR: {error}', file=sys.stderr)
         raise SystemExit(1)

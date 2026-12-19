@@ -52,7 +52,7 @@ The hook is triggered automatically only after manual activation in `.claude/set
 
 ## Important limitations and safeguards
 
-- The current Git HEAD, modified or untracked code/config files, and approved gate configuration bind the receipt; no assurance about unchanged regressions or external systems.
+- The current Git HEAD, relevant index entries, modified or untracked code/config files, and approved gate configuration bind the receipt. The verifier refuses to certify divergent staged and working source versions because checks run on the working files. The file-extension scope includes native and Razor sources, but does not assure unchanged regressions or external systems.
 - Gate commands are explicitly provided by the project owner as **argv arrays**, no shell evaluation. Treat that JSON as executable policy; review it before enabling.
 - Receipts are kept under `~/.claude/quality-receipts/` (or `CLAUDE_QUALITY_STATE_DIR`) rather than committed to the project.
 - The hook allows an honest BLOCKED/NOT TESTED response after one continuation, even if a gate cannot run. **Do not bypass required CI or approve production just because a receipt exists.**
@@ -63,4 +63,3 @@ The hook is triggered automatically only after manual activation in `.claude/set
 ## Official guidance
 
 [Claude Code hooks](https://code.claude.com/docs/en/hooks) · [Settings precedence](https://code.claude.com/docs/en/settings) · [Context and skills](https://code.claude.com/docs/en/how-claude-code-works) · [Best practices](https://code.claude.com/docs/en/best-practices)
-

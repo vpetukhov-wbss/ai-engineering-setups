@@ -4,7 +4,7 @@
 
 ### From requirements to production-ready software — with reusable AI engineering playbooks.
 
-**Claude Code · .NET / C# · Angular · Ionic / Capacitor · Blazor · .NET MAUI · iOS · Android · Windows · macOS**
+**Claude Code · Codex · .NET / C# · Angular · Ionic / Capacitor · Blazor · .NET MAUI · iOS · Android · Windows · macOS**
 
 [Get started](#quick-start) · [Global installation](docs/GLOBAL_CLAUDE_PROFILE.md) · [Available setups](#available-setups) · [MAUI guide](overlays/maui-cross-platform/README.md) · [Angular guide](setups/angular/README.md) · [Ionic Capacitor guide](overlays/ionic-angular-capacitor/README.md) · [Efficiency & Quality](overlays/claude-efficiency/README.md) · [Engineering principles](#engineering-principles) · [Contribute](CONTRIBUTING.md)
 
@@ -35,6 +35,8 @@ AI can generate code quickly. Shipping software requires more: understanding bus
 
 | Preset | Focus | Status |
 | --- | --- | --- |
+| **[`dual`](setups/dual/)** | Shared project guidance, Claude implementation handoff and a version-bound Codex review. | Opt-in |
+| **[`wbss`](setups/wbss/)** | Includes `dual` and ten WBSS roles for Claude Code and Codex. | Opt-in |
 | **[`dotnet`](setups/dotnet/)** | ASP.NET Core, C#, EF Core, DDD/CQRS choices, Clean/Vertical Slice approaches, Razor, Blazor, DevOps, testing and reviews. | Included |
 | **[`aws-agentic-ai`](setups/aws-agentic-ai/)** | AWS agent workflows, RAG/context engineering, multi-tenant agent security, durable serverless orchestration, evaluation and cost controls. **Opt-in**; does not change your current cloud or local model provider. | Included |
 | **[`dotnet-maui`](overlays/maui-cross-platform/)** | All of `dotnet`, plus native MAUI XAML/MVVM, iOS, Android, macOS (Mac Catalyst), Windows (WinUI), Blazor Hybrid, offline sync, signing, tests and store releases. | Included |
@@ -147,9 +149,11 @@ python3 scripts/activate_quality_hook.py --apply
 python3 scripts/install.py --preset dotnet-maui --target /path/to/your-project --apply
 ```
 
-The installer will **skip conflicting files** by default. It will **not** replace your existing `CLAUDE.md`, `.claude/settings.json`, or any other existing file. Inspect conflicts and merge them manually. A deliberately explicit `--overwrite` exists for disposable test repositories only; **back up and review your changes first**.
+For the language and platform presets above the installer will **skip conflicting files** by default. It will **not** replace your existing `CLAUDE.md`, `.claude/settings.json`, or any other existing file. Inspect conflicts and merge them manually. A deliberately explicit `--overwrite` exists for disposable test repositories only; **back up and review your changes first**.
 
-Then, from your application repository:
+To add an independent Codex review to a project, preview `python3 -B scripts/install.py --preset wbss --target /path/to/your-project`. Choose `dual` for the same workflow without the specialist roles. Both presets include the efficiency overlay unless you select `--no-efficiency`, stop on conflicts, reject `--overwrite` and require `--apply --merge-instructions` to append to existing guidance. See the [VS Code workflow](setups/dual/README.md) and [Bulgarian quick start](docs/GETTING_STARTED.bg.md).
+
+For the MAUI example above, from your application repository:
 
 ```bash
 claude
@@ -247,6 +251,7 @@ Focus each session on a coherent task. Load relevant skills and document section
 
 The `.NET` foundation synthesizes publicly available knowledge associated with **Milan Jovanović, Nick Chapsas, Anton Martyniuk, Derek Banas, Hassan Habib**, plus official Microsoft guidance. This repository is **independently authored** and **not affiliated with, endorsed by or a substitute for** any of those people or organizations. It does not reproduce paid books/courses or claim exhaustive coverage of their work.
 
+- [Claude and Codex setup references](setups/dual/README.md#references)
 - [Core source index](setups/dotnet/knowledge/SOURCES.md)
 - [MAUI and platform source index](overlays/maui-cross-platform/knowledge/MAUI_SOURCES.md)
 - [Claude Code skills documentation](https://code.claude.com/docs/en/skills)
@@ -260,7 +265,7 @@ python3 -m unittest discover -s tests -v
 python3 scripts/install.py --preset dotnet-maui --target /tmp/sample-app
 ```
 
-Repository validation checks file layout, frontmatter and safety-sensitive sample file types. It **does not** build your application. Platform builds, tests, signing, performance claims and UI checks require the relevant SDKs, devices, credentials and CI workers.
+Repository validation checks file layout, frontmatter and safety-sensitive sample file types. It runs offline installer, role conversion and Git handoff tests in disposable directories. It **does not** build your application. Platform builds, tests, signing, performance claims and UI checks require the relevant SDKs, devices, credentials and CI workers.
 
 ## Roadmap
 

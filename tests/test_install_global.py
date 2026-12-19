@@ -15,7 +15,7 @@ RULE = "rules/ai-engineering-efficiency.md"
 SKILL = "skills/context-maintenance/SKILL.md"
 MANIFEST = "ai-engineering-setups/manifest.json"
 PRESETS = ("dotnet", "dotnet-maui", "angular", "dotnet-angular", "ionic-angular",
-           "dotnet-ionic-angular", "aws-agentic-ai")
+           "dotnet-ionic-angular", "aws-agentic-ai", "dual", "wbss")
 
 
 class GlobalProfileTest(unittest.TestCase):

@@ -22,9 +22,11 @@ import tempfile
 import time
 
 SUFFIXES = {
-    ".cs", ".csproj", ".razor", ".xaml", ".sln", ".slnx", ".props", ".targets",
+    ".cs", ".csproj", ".cshtml", ".razor", ".xaml", ".sln", ".slnx", ".props", ".targets",
     ".ts", ".tsx", ".js", ".jsx", ".html", ".css", ".scss", ".vue",
     ".json", ".yaml", ".yml", ".sql", ".py", ".sh", ".ps1", ".gradle",
+    ".java", ".kt", ".kts", ".swift", ".m", ".mm", ".h", ".plist", ".xml",
+    ".mjs", ".cjs", ".mts", ".cts", ".toml", ".sass", ".less",
 }
 CONFIG_NAME = "quality-gates.json"
 
@@ -43,34 +45,49 @@ def project_root(hint: Path) -> Path:
     return Path(os.fsdecode(raw).strip()).resolve() if raw else hint.resolve()
 
 
-def file_snapshot(root: Path) -> tuple[str, bool] | None:
-    """Hash relevant tracked edits plus untracked sources, not unrelated docs/logs."""
-    tracked = git(root, "diff", "--name-only", "-z", "HEAD")
-    if tracked is None:
-        # New empty repository without HEAD: tracked work should still be detected.
-        tracked = git(root, "ls-files", "-z")
-    others = git(root, "ls-files", "--others", "--exclude-standard", "-z")
-    if tracked is None or others is None:
-        return None
-    names = {os.fsdecode(p) for p in (tracked + others).split(b"\0") if p}
-    relevant = sorted(p for p in names if Path(p).suffix.lower() in SUFFIXES
-                      and not p.startswith(".claude/") and not p.startswith(".git/"))
-    h = hashlib.sha256()
+def file_snapshot(root: Path) -> tuple[str, bool, bool] | None:
+    """Bind the receipt to HEAD, relevant index entries and working source bytes."""
     head = git(root, "rev-parse", "--verify", "HEAD")
     if head is None and (git(root, "rev-parse", "--is-inside-work-tree") or b"").strip() != b"true":
         return None
+    staged = git(root, "diff", "--cached", "--name-only", "-z")
+    unstaged = git(root, "diff", "--name-only", "-z")
+    others = git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    index = git(root, "ls-files", "--stage", "-z")
+    if any(v is None for v in (staged, unstaged, others, index)):
+        return None
+
+    def relevant(name: str) -> bool:
+        return (Path(name).suffix.lower() in SUFFIXES and
+                not name.startswith((".claude/", ".git/")))
+
+    def names(raw: bytes) -> set[str]:
+        return {os.fsdecode(p) for p in raw.split(b"\0") if p and relevant(os.fsdecode(p))}
+
+    staged_names, unstaged_names = names(staged), names(unstaged)
+    changed = sorted(staged_names | unstaged_names | names(others))
+    h = hashlib.sha256()
     h.update(b"HEAD\0" + (head.strip() if head else b"UNBORN") + b"\0")
-    for name in relevant:
-        h.update(name.encode("utf-8", "surrogateescape") + b"\0")
+    for entry in index.split(b"\0"):
+        if entry and relevant(os.fsdecode(entry.split(b"\t", 1)[1])):
+            h.update(b"INDEX\0" + entry + b"\0")
+    for name in changed:
+        h.update(b"FILE\0" + name.encode("utf-8", "surrogateescape") + b"\0")
         p = root / name
-        # Avoid following an untrusted symlink outside the working tree.
-        if not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(root):
-            h.update(b"DELETED_OR_UNSAFE\0")
+        if p.is_symlink() or not p.resolve().is_relative_to(root):
+            return None
+        if not p.is_file():
+            h.update(b"DELETED\0")
             continue
-        with p.open("rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                h.update(chunk)
-    return h.hexdigest(), bool(relevant)
+        file_hash = hashlib.sha256()
+        try:
+            with p.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    file_hash.update(chunk)
+        except OSError:
+            return None
+        h.update(file_hash.digest())
+    return h.hexdigest(), bool(changed), bool(staged_names & unstaged_names)
 
 
 def read_config(root: Path) -> tuple[dict | None, str]:
@@ -121,6 +138,9 @@ def verify(root: Path) -> int:
         print("NOT VERIFIED: git working tree could not be inspected.")
         return 2
     clear_receipt(root)
+    if before[2]:
+        print("NOT VERIFIED: staged and working versions of source files differ. Checks would test only the working files.")
+        return 2
     for check in checks:
         if not isinstance(check, dict) or not isinstance(check.get("argv"), list) \
            or not check["argv"] or not all(isinstance(a, str) and a for a in check["argv"]):
@@ -199,7 +219,7 @@ def status(root: Path) -> int:
     enabled = cfg is not None and cfg.get("enabled") is True
     print(json.dumps({"enabled": enabled, "git_snapshot_available": signature is not None,
                       "changed_code": signature is not None and signature[1], "receipt_valid":
-                      enabled and signature is not None and receipt_valid(root, signature[0], ch)}, indent=2))
+                      enabled and signature is not None and not signature[2] and receipt_valid(root, signature[0], ch)}, indent=2))
     return 0
 
 

@@ -11,4 +11,3 @@ description: "Independent read-only verification against acceptance criteria and
 5. Check `python3 .claude/hooks/quality_guard.py status` when this overlay is installed. A valid receipt is local evidence only, not a CI or device-test substitute.
 6. Output PASS / FAIL / NOT TESTED per verification dimension, with concrete evidence and limitations.
 7. Do not run costly parallel teams or edit code from this reviewer role.
-

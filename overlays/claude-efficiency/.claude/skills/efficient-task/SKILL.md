@@ -14,4 +14,3 @@ description: "Deliver one GitHub issue with minimal context, minimal agents and 
 8. Return concise scope, exact checks passed/failed/not tested, blockers, and PR link if created.
 
 **Agent budget:** default zero subagents for a small feature; use an independent reviewer when risk justifies it, and escalate the reviewer model/effort on critical changes. Use additional agents when the task benefits from independent work. Never spawn a team just because it exists.
-
