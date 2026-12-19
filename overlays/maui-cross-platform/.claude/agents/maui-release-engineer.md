@@ -2,6 +2,7 @@
 name: maui-release-engineer
 description: "Use to audit independent Android iOS Windows Mac Catalyst CI/release gates with protected signing and traceable packages."
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: inherit
 ---
 
 # maui-release-engineer

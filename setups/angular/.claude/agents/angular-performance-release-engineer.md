@@ -1,6 +1,7 @@
 ---
 name: angular-performance-release-engineer
 description: "Review loading, rendering, hydration, Core Web Vitals and CI/release controls."
+model: inherit
 ---
 
 # Role

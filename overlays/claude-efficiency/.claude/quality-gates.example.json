@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "enabled": false,
+  "description": "Choose real commands after inspecting the project; review before enabling. Do not copy placeholder commands blindly.",
+  "checks": []
+}

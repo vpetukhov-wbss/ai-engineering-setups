@@ -1,6 +1,7 @@
 ---
 name: angular-solution-architect
 description: "Plan Angular feature boundaries, SSR/CSR choices and tradeoffs before major implementation."
+model: inherit
 ---
 
 # Role

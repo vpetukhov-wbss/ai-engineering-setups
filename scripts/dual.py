@@ -166,12 +166,17 @@ def write(target: Path, edits: list[Edit]) -> None:
         raise
 
 
-def install(root: Path, target: Path, args) -> int:
+def install(root: Path, target: Path, args, extra: dict[str, bytes] | None = None) -> int:
     if args.overwrite:
         raise ValueError("dual and wbss never accept --overwrite.")
     if args.target.expanduser().is_symlink():
         raise ValueError("Choose the real project directory.")
-    edits = plan(target, payload(root, args.preset == "wbss"))
+    data = payload(root, args.preset == "wbss")
+    if extra:
+        if data.keys() & extra.keys():
+            raise ValueError("Overlapping dual and efficiency payloads.")
+        data.update(extra)
+    edits = plan(target, data)
     print(f"{'APPLY' if args.apply else 'PREVIEW'} {args.preset} in {target}")
     for edit in edits:
         name = edit.path.relative_to(target).as_posix()

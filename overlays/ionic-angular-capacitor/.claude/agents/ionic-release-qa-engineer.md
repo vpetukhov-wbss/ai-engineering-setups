@@ -1,6 +1,7 @@
 ---
 name: ionic-release-qa-engineer
 description: "End-to-end mobile verification and store readiness."
+model: inherit
 ---
 
 # ionic-release-qa-engineer

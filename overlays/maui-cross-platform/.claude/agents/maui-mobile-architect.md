@@ -2,6 +2,7 @@
 name: maui-mobile-architect
 description: "Use for cross-platform app architecture, target OS decisions, MVVM boundaries, Razor Hybrid tradeoffs and offline strategy."
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: inherit
 ---
 
 # maui-mobile-architect

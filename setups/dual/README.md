@@ -1,6 +1,6 @@
 # Local handoff from Claude Code to Codex
 
-Use `dual` for two project commands and shared guidance. Choose `wbss` to include the [ten specialist roles](../wbss/README.md) with the same handoff. Both are optional and project-local. They are independent of language presets. Install an application preset first if you need one.
+Use `dual` for two project commands and shared guidance. Choose `wbss` to include the [ten specialist roles](../wbss/README.md) with the same handoff. Both are optional and project-local. They are independent of language presets. Install an application preset first if you need one. Both include the efficiency overlay by default; use `--no-efficiency` to skip it, for example when your project has customized efficiency files.
 
 ## Install
 

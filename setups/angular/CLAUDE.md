@@ -35,6 +35,11 @@ Translate verified business requirements into secure, accessible, testable, main
 - Never claim a deploy, Lighthouse score, vulnerability scan or E2E/device test happened unless actually run.
 - Do not commit, publish, merge, change production infrastructure or incur costs unless explicitly authorized.
 
+## Context and verified delivery
+- Use scoped rules and relevant skills, and read long docs by heading, identifier and section. Include related invariants, owner decisions and contracts; expand when evidence requires it. Verify claims against current code/tests.
+- Keep project facts and memory indexes concise; preserve detailed knowledge in linked topics. Start a fresh session for unrelated work after saving essential handoff context.
+- Use Sonnet for routine tasks and escalate model, effort or independent review when complexity or risk warrants. Reproduce failures before fixing and run relevant approved checks after the final change. Use `/efficient-task`, `/failure-root-cause` and `/evidence-review` when installed; never treat a local receipt as a CI pass.
+
 ## Workflow routing
 - New product/architecture: `/angular-architecture`
 - Feature: `/angular-feature`

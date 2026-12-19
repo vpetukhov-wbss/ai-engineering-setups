@@ -29,6 +29,11 @@ Transform business requirements into maintainable, secure, observable and deploy
 ## Workflow
 Inspect → short implementation plan → select relevant `/skill` → implement a thin slice → tests → review security/performance/operability → run `bash scripts/quality-gate.sh` if present → concise evidence report. For small fixes keep this lightweight.
 
+## Context and verified delivery
+- Use scoped rules and relevant skills, and read long docs by heading, identifier and section. Include related invariants, owner decisions and contracts; expand when evidence requires it. Verify claims against current code/tests.
+- Keep project facts and memory indexes concise; preserve detailed knowledge in linked topics. Start a fresh session for unrelated work after saving essential handoff context.
+- Use Sonnet for routine tasks and escalate model, effort or independent review when complexity or risk warrants. Reproduce failures before fixing and run relevant approved checks after the final change. Use `/efficient-task`, `/failure-root-cause` and `/evidence-review` when installed; never treat a local receipt as a CI pass.
+
 ## Distributed coordination and idempotency
 In any multi-instance or background-job change, consult `knowledge/DISTRIBUTED_LOCKING.md` and `.claude/rules/dotnet-distributed-locking.md`; use `/distributed-lock-review` when coordinating cross-process work. Favor DB invariants and stable downstream idempotency over locks-only correctness. Lock loss/stale owners require explicit tests; do not install Redis or distributed locking libraries without a concrete reason.
 

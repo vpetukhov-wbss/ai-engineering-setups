@@ -1,6 +1,7 @@
 ---
 name: ionic-offline-sync-engineer
 description: "Durable mobile data and reliable queued synchronization."
+model: inherit
 ---
 
 # ionic-offline-sync-engineer

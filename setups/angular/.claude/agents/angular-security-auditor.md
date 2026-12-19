@@ -1,6 +1,7 @@
 ---
 name: angular-security-auditor
 description: "Review browser trust boundary, XSS, authentication, authorization and SSR security."
+model: inherit
 ---
 
 # Role

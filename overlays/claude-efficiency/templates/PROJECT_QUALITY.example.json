@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "enabled": true,
+  "checks": [
+    {
+      "id": "sample-targeted-tests",
+      "argv": [
+        "dotnet",
+        "test",
+        "path/to/YourTests.csproj",
+        "--no-restore"
+      ],
+      "timeout_seconds": 600
+    }
+  ]
+}

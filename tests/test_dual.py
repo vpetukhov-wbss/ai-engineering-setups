@@ -10,6 +10,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/install.py"
 REVIEW = ".agents/skills/handoff-review/scripts/review.py"
+OVERLAY = ROOT / "overlays/claude-efficiency"
+EFFICIENCY = {p.relative_to(OVERLAY) for p in OVERLAY.rglob("*")
+              if p.is_file() and p.relative_to(OVERLAY).as_posix() != "README.md"
+              and "__pycache__" not in p.parts and p.suffix not in {".pyc", ".pyo"}}
 
 
 class DualInstallTests(unittest.TestCase):
@@ -37,8 +41,10 @@ class DualInstallTests(unittest.TestCase):
         self.assertEqual(list(self.target.iterdir()), [])
         self.install("--apply")
         original = self.snapshot()
-        self.assertEqual(len(original), 29)
-        self.assertEqual(len(list(self.target.glob(".claude/agents/*.md"))), 10)
+        self.assertEqual(len([p for p in original if p not in EFFICIENCY]), 29)
+        self.assertTrue(EFFICIENCY.issubset(original))
+        self.assertEqual(len(list(self.target.glob(".claude/agents/wbss-*.md"))), 10)
+        self.assertTrue((self.target / ".claude/agents/lean-code-reviewer.md").is_file())
         self.assertEqual(len(list(self.target.glob(".codex/agents/*.toml"))), 10)
         self.assertFalse((self.target / ".codex/config.toml").exists())
         self.assertFalse((self.target / ".claude/settings.json").exists())
@@ -48,11 +54,13 @@ class DualInstallTests(unittest.TestCase):
     def test_generic_then_wbss(self):
         self.install("--apply", preset="dual")
         initial = self.snapshot()
-        self.assertEqual(len(initial), 6)
+        self.assertEqual(len([p for p in initial if p not in EFFICIENCY]), 6)
+        self.assertTrue(EFFICIENCY.issubset(initial))
         self.assertFalse((self.target / ".codex").exists())
         self.install("--apply")
         after = self.snapshot()
-        self.assertEqual(len(after), 29)
+        self.assertEqual(len([p for p in after if p not in EFFICIENCY]), 29)
+        self.assertTrue(EFFICIENCY.issubset(after))
         for key in initial:
             self.assertEqual(initial[key], after[key])
 
@@ -70,6 +78,18 @@ class DualInstallTests(unittest.TestCase):
                 self.assertEqual(after[key][0].count(b"@AGENTS.md"), 1)
             else:
                 self.assertEqual(after[key], original[key])
+
+    def test_efficiency_optout_and_conflict_is_atomic(self):
+        custom = self.target / ".claude/skills/efficient-task/SKILL.md"
+        custom.parent.mkdir(parents=True)
+        custom.write_bytes(b"custom workflow")
+        original = self.snapshot()
+        self.install("--apply", success=False)
+        self.assertEqual(self.snapshot(), original)
+        self.install("--apply", "--no-efficiency")
+        self.assertEqual(custom.read_bytes(), b"custom workflow")
+        self.assertTrue((self.target / "AGENTS.md").exists())
+        self.assertFalse((self.target / ".claude/hooks/quality_guard.py").exists())
 
     def test_explicit_merge_keeps_crlf_and_existing_import(self):
         agents = self.target / "AGENTS.md"

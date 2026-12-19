@@ -2,6 +2,7 @@
 name: maui-ui-qa
 description: "Use for MAUI XAML/Blazor Hybrid screen quality, MVVM behaviors, accessibility and cross-device UI testing."
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet
 ---
 
 # maui-ui-qa

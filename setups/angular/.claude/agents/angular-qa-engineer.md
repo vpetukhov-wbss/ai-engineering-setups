@@ -1,6 +1,7 @@
 ---
 name: angular-qa-engineer
 description: "Design and execute component/unit/E2E/contract tests with verifiable evidence."
+model: sonnet
 ---
 
 # Role

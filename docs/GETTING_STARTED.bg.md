@@ -30,6 +30,19 @@ python3 -B scripts/install.py --preset wbss --target "$project" --apply
 3. Провери файловете и изпълни командите от [`GITHUB_REPOSITORY_METADATA.md`](../GITHUB_REPOSITORY_METADATA.md).
 4. Провери дали GitHub Actions workflow `Validate AI setups` завършва успешно след първия push.
 
+## Еднократна глобална инсталация (Windows)
+
+Отвори PowerShell в `ai-engineering-setups` и изпълни:
+
+```powershell
+py -3 scripts/install-global.py --harden
+py -3 scripts/install-global.py --apply --harden
+```
+
+На macOS/Linux използвай `python3` вместо `py -3`. Промените действат във всички Claude Code проекти с тази потребителска конфигурация. По подразбиране Sonnet High, Ultracode OFF, без забрана за Opus/Fable или по-висок Effort при сложни задачи. Общите правила и четирите skills са достъпни глобално. Паметта, специфичните бизнес правила, credentials и MCP интеграциите на проектите се запазват.
+
+За групово добавяне на общия overlay към вече настроени хранилища използвай `--projects-root "D:\Code\DotNet"` (директни подпапки, можеш да повториш флага). Първо preview, после с `--apply`. Новите preset инсталации включват efficiency overlay автоматично. Съществуващите проектни файлове не се заменят. Виж [настройки, обновяване и rollback](GLOBAL_CLAUDE_PROFILE.md).
+
 ## Как се използва от всеки реален .NET проект
 
 В основната папка на репозиторито със сетъпите:

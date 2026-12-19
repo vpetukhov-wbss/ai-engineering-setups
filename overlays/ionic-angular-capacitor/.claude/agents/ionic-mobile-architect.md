@@ -1,6 +1,7 @@
 ---
 name: ionic-mobile-architect
 description: "Architecture for Ionic Angular Capacitor apps and platform tradeoffs."
+model: inherit
 ---
 
 # ionic-mobile-architect

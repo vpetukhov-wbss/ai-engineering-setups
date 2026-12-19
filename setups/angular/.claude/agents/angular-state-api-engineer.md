@@ -1,6 +1,7 @@
 ---
 name: angular-state-api-engineer
 description: "Design signals/RxJS state ownership and typed backend integration."
+model: sonnet
 ---
 
 # Role

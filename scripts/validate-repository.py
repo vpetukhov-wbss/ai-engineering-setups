@@ -12,10 +12,12 @@ MAUI = ROOT/'overlays'/'maui-cross-platform'
 ANGULAR = ROOT/'setups'/'angular'
 IONIC = ROOT/'overlays'/'ionic-angular-capacitor'
 AWS_AGENTIC = ROOT/'setups'/'aws-agentic-ai'
+EFFICIENCY = ROOT/'overlays'/'claude-efficiency'
+GLOBAL = ROOT/'global'/'claude'
 errors=[]
-for file in ('README.md','LICENSE','CONTRIBUTING.md','SECURITY.md','scripts/install.py'):
+for file in ('README.md','LICENSE','CONTRIBUTING.md','SECURITY.md','scripts/install.py','scripts/install-global.py','docs/GLOBAL_CLAUDE_PROFILE.md'):
     if not (ROOT/file).is_file(): errors.append(f'Missing {file}')
-for root in (BASE,MAUI,ANGULAR,IONIC,AWS_AGENTIC):
+for root in (BASE,MAUI,ANGULAR,IONIC,AWS_AGENTIC,EFFICIENCY,ROOT/"setups/dual",ROOT/"setups/wbss"):
     if not root.is_dir(): errors.append(f'Missing {root.relative_to(ROOT)}'); continue
     for p in root.rglob('*'):
         if p.is_symlink(): errors.append(f'Symlink forbidden: {p}')
@@ -44,8 +46,18 @@ if settings.is_file():
             errors.append('Expected permissions.deny array')
     except Exception as e: errors.append(f'Bad settings.json: {e}')
 else: errors.append('Missing settings.json')
+for rel in ('rules/ai-engineering-efficiency.md', 'skills/context-maintenance/SKILL.md'):
+    if not (GLOBAL/rel).is_file(): errors.append(f'Missing global profile asset: {rel}')
+if GLOBAL.is_dir():
+    for path in GLOBAL.rglob('*'):
+        if path.is_symlink(): errors.append(f'Symlink forbidden: {path}')
+        if path.is_file() and path.suffix.lower() != '.md':
+            errors.append(f'Unexpected global profile file: {path}')
 print('Core skills:',len(list((BASE/'.claude'/'skills').glob('*/SKILL.md'))))
 print('AWS agentic skills:',len(list((AWS_AGENTIC/'.claude'/'skills').glob('*/SKILL.md'))))
+print('Efficiency skills:',len(list((EFFICIENCY/'.claude'/'skills').glob('*/SKILL.md'))))
+if not (EFFICIENCY/'.claude'/'hooks'/'quality_guard.py').is_file(): errors.append('Missing efficiency quality guard')
+if not (EFFICIENCY/'scripts'/'activate_quality_hook.py').is_file(): errors.append('Missing efficiency hook activator')
 if len(list((AWS_AGENTIC/'.claude'/'skills').glob('*/SKILL.md'))) < 3: errors.append('AWS agentic setup requires at least three skills')
 print('MAUI skills:',len(list((MAUI/'.claude'/'skills').glob('*/SKILL.md'))))
 print('MAUI agents:',len(list((MAUI/'.claude'/'agents').glob('*.md'))))
