@@ -96,6 +96,12 @@ python3 scripts/install-global.py --apply --harden
 
 The installer creates private backups, installs common skills/rules, and normalizes model defaults without limiting higher effort or explicit specialist models. Use `--projects-root <parent>` (repeatable) to add the project overlay in bulk to configured direct child Git checkouts. Existing files are preserved. See the [complete global setup, update and rollback guide](docs/GLOBAL_CLAUDE_PROFILE.md).
 
+### Before deploying .NET services
+
+Use `/production-readiness staging suggest` to identify release risks without running commands. Use `/production-readiness staging check` for approved local checks and `/production-readiness production check` to compare the candidate with the artifact tested in staging. Only `implement` with explicitly selected findings requests edits. The workflow never deploys.
+
+All four .NET presets include the [review guide and worked example](setups/dotnet/knowledge/PRODUCTION_READINESS.md), [checklist](setups/dotnet/templates/RELEASE_CHECKLIST.md) and read-only review by `devops-sre`. For existing projects use the [optional personal installation](docs/GLOBAL_CLAUDE_PROFILE.md#release-review-only) or follow the [Bulgarian VS Code steps](docs/GETTING_STARTED.bg.md#преди-деплой-на-net-приложение).
+
 ### Stack presets
 
 **Preview** a .NET setup installation into an existing application:

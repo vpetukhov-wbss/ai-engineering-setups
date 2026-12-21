@@ -33,6 +33,19 @@ The installer uses `CLAUDE_CONFIG_DIR` if set, otherwise `~/.claude`. Use `--con
 
 If you intentionally use different models in a project, keep the project's explicit settings. Use `/model` and `/effort` for complex tasks (Opus/Fable, higher effort where available, targeted workflows). The profile sets defaults, not caps. The model picker and `/status` show effective choices; environment, project/local and managed settings may take precedence.
 
+## Release review only
+
+Use this independent option for existing .NET projects without changing model defaults, rules, hooks, permissions or project files. From the setup repository on the machine where Claude Code runs, preview and then apply. On Windows replace `python3` with `py -3`.
+
+```bash
+python3 scripts/install-global.py --readiness-only
+python3 scripts/install-global.py --readiness-only --apply
+```
+
+It installs `/production-readiness`, its guide, report template, offline comparison and the read-only `devops-sre` agent. The existing managed-file manifest, backup and rollback apply. Rerun this option to update these files. Regular profile updates leave them alone. A conflict preserves the customized file. Review conflicts and verify the active skill and agent in a fresh session before relying on them.
+
+The .NET project presets already include this workflow. For an older project with a customized command of the same name, compare the [current procedure](../setups/dotnet/.claude/skills/production-readiness/SKILL.md) with the active version. Keep local release policies. Start with `/production-readiness staging suggest`. See the [walkthrough](../setups/dotnet/knowledge/PRODUCTION_READINESS.md) for what each mode can do. No CI or deployment hook is installed.
+
 ## Bulk addition to existing project checkouts (optional)
 
 Global instructions already apply without any project copy. To also add the project-level efficiency overlay, including the optional quality hook and receipts template, use a single command for your existing configured repos. Preview first, then repeat with `--apply`. The directory scan is limited to direct child Git checkouts/worktrees that already have a CLAUDE.md or .claude directory. Repeat the flag for additional parent folders, or use `--project <path>` for individual Git checkouts.
