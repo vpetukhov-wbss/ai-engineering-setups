@@ -19,6 +19,12 @@ A project-agnostic, original synthesis of public engineering guidance from Milan
 - `templates/`: reusable business briefs, ADRs, plans, review and release evidence.
 - `scripts/`: explicit deterministic checks (no unsafe post-edit execution installed by default).
 
+## Release readiness (2026-12-21)
+
+Start with `/production-readiness staging suggest` for a read-only review. Switch to `check` for permitted local tests. Use `/production-readiness staging implement R10-1` only if that finding belongs to the current review. Repeat the checks on the rebuilt candidate. Before promotion, use `/production-readiness production check` with CI, staging and approval evidence.
+
+The [guide](knowledge/PRODUCTION_READINESS.md) includes failure exercises, a worked example and an optional [offline comparison](.claude/skills/production-readiness/check_candidate.py). The [report](templates/RELEASE_CHECKLIST.md) separates blockers from missing proof. The [reviewer](.claude/agents/devops-sre.md) stays read-only. Deployment and production approval remain with the operator.
+
 ## Distributed locking and cross-instance correctness (2026-12-04)
 - [Distributed locking with Redis/PostgreSQL, external idempotency and stale-lock protection](knowledge/DISTRIBUTED_LOCKING.md): original synthesis of Anton Martyniuk's article, including multi-replica failures and a two-instance test matrix.
 - [Path-scoped rule](.claude/rules/dotnet-distributed-locking.md) and `/distributed-lock-review` skill. A distributed lock is **not** exactly-once; prefer unique constraints/atomic state changes/outbox when sufficient.
