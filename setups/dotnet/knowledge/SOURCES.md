@@ -1,6 +1,12 @@
 # Primary sources and verification ledger
 **Research checkpoint:** 2026-10-25. URL summaries are independent interpretations. Copyright belongs to the authors. Only publicly accessible source material was consulted; no claim of reading private courses/books or exhaustively processing every video/post. Keep version-sensitive practices current. IDs in playbooks map here.
 
+## Production readiness (2026-12-21)
+
+- **KK01** — Kanaiya Katarmal, [10 Production Features Every .NET Developer Should Know](https://lnkd.in/p/dA8HasGt). Public post read in full. R01–R10 follow its topic order. The failure exercises, additional controls and promotion policy are original to this setup.
+- **PR01** — [Technical references by control](PRODUCTION_READINESS.md#sources-and-version-checks). Reviewed Microsoft Learn guidance for ASP.NET Core 10, .NET, EF Core and safe rollout, plus MDN for event streams. Verify the deployed versions and environment separately.
+- **CC03 and CC04** — Rechecked Claude Code skill arguments, bundled file paths and subagent tool restrictions for the optional personal installation.
+
 ## Milan Jovanović
 - **MJ01** — Clean Architecture in .NET, responsibilities, complexity tradeoffs: https://milanjovanovic.tech/blog/clean-architecture-dotnet
 - **MJ02** — Vertical Slice Architecture complete guide: https://milanjovanovic.tech/blog/vertical-slice-architecture-dotnet

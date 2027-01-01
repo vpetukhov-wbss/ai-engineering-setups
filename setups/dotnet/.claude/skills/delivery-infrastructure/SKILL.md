@@ -12,4 +12,5 @@ description: "Design CI/CD, container topology, cloud or homelab deployment, mig
 - Instrument OpenTelemetry, correlation, dashboard, actionable alerts, tracing for queue/HTTP/SQL and operational runbooks.
 - If homelab selected: Ansible provisioning + Jenkins CI/CD + Gitea control, optionally Cloudflare Tunnel/Access and WireGuard; protect private endpoints.
 - Do not execute changes to cloud/prod/CI secrets/migrations without approval; plan and diff first.
+- At each deployment boundary use `/production-readiness staging suggest` or `/production-readiness production suggest`. Keep the artifact identity across promotion.
 - Reference `knowledge/DEVOPS_INFRA.md`.

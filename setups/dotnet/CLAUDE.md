@@ -29,6 +29,8 @@ Transform business requirements into maintainable, secure, observable and deploy
 ## Workflow
 Inspect → short implementation plan → select relevant `/skill` → implement a thin slice → tests → review security/performance/operability → run `bash scripts/quality-gate.sh` if present → concise evidence report. For small fixes keep this lightweight.
 
+Before a staging or production deployment, use `/production-readiness <target> suggest` and report blockers, missing proof and rollback first. Checks and selected local fixes are separate modes. A verdict never authorizes a deployment.
+
 ## Context and verified delivery
 - Use scoped rules and relevant skills, and read long docs by heading, identifier and section. Include related invariants, owner decisions and contracts; expand when evidence requires it. Verify claims against current code/tests.
 - Keep project facts and memory indexes concise; preserve detailed knowledge in linked topics. Start a fresh session for unrelated work after saving essential handoff context.

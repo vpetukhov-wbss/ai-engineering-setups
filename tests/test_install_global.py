@@ -14,6 +14,8 @@ INSTALL = ROOT / "scripts/install.py"
 RULE = "rules/ai-engineering-efficiency.md"
 SKILL = "skills/context-maintenance/SKILL.md"
 MANIFEST = "ai-engineering-setups/manifest.json"
+READINESS = "skills/production-readiness"
+DOTNET = ROOT / "setups/dotnet"
 PRESETS = ("dotnet", "dotnet-maui", "angular", "dotnet-angular", "ionic-angular",
            "dotnet-ionic-angular", "aws-agentic-ai", "dual", "wbss")
 
@@ -69,6 +71,46 @@ class GlobalProfileTest(unittest.TestCase):
         result = self.global_cmd("--harden")
         self.assertIn("PREVIEW", result.stdout)
         self.assertFalse(self.config.exists())
+
+    def test_readiness_only_is_self_contained_repeatable_and_reversible(self):
+        self.global_cmd("--readiness-only")
+        self.assertFalse(self.config.exists())
+        settings = self.put("settings.json", b'{"model":"custom","permissions":{"deny":["Read(./private)"]}}')
+        rule = self.put("rules/dotnet-code-shape.md", b"Keep my rule")
+        original = settings.read_bytes()
+        self.global_cmd("--readiness-only", "--apply")
+        self.assertEqual(settings.read_bytes(), original)
+        self.assertEqual(rule.read_bytes(), b"Keep my rule")
+        self.assertFalse((self.config / RULE).exists())
+        bundle = self.config / READINESS
+        for name in ("SKILL.md", "check_candidate.py"):
+            self.assertEqual((bundle / name).read_bytes(), (DOTNET / ".claude" / READINESS / name).read_bytes())
+        for name in ("knowledge/PRODUCTION_READINESS.md", "templates/RELEASE_CHECKLIST.md"):
+            self.assertEqual((bundle / name).read_bytes(), (DOTNET / name).read_bytes())
+        reviewer = self.config / "agents/devops-sre.md"
+        self.assertIn("tools: Read, Grep, Glob", reviewer.read_text(encoding="utf-8").splitlines())
+        self.global_cmd("--readiness-only", "--apply")
+        self.assertEqual(len(self.backups()), 1)
+        self.global_cmd("--rollback", self.backups()[0], "--apply")
+        self.assertFalse(reviewer.exists())
+        self.assertFalse(any(p.is_file() for p in bundle.rglob("*")))
+        self.assertFalse((self.config / MANIFEST).exists())
+        self.assertEqual(settings.read_bytes(), original)
+
+    def test_readiness_only_keeps_existing_profile_and_local_overrides(self):
+        self.global_cmd("--apply")
+        manifest = self.config / MANIFEST
+        managed = json.loads(manifest.read_bytes())["assets"]
+        custom = self.put(f"{READINESS}/SKILL.md", b"Custom review")
+        result = self.global_cmd("--readiness-only", "--apply")
+        self.assertIn("CONFLICT preserved", result.stdout)
+        self.assertEqual(custom.read_bytes(), b"Custom review")
+        after = json.loads(manifest.read_bytes())["assets"]
+        self.assertTrue(managed.items() <= after.items())
+        self.assertNotIn(f"{READINESS}/SKILL.md", after)
+        self.assertIn(f"{READINESS}/check_candidate.py", after)
+        self.global_cmd("--readiness-only", "--apply", "--harden", ok=False)
+        self.global_cmd("--readiness-only", "--apply", "--project", self.app("example"), ok=False)
 
     def test_apply_and_rerun_preserve_unknown_settings_and_agents(self):
         original = {
@@ -225,6 +267,10 @@ class GlobalProfileTest(unittest.TestCase):
                 self.assertTrue((repo / ".claude/hooks/quality_guard.py").is_file())
                 self.assertTrue((repo / ".claude/skills/efficient-task/SKILL.md").is_file())
                 self.assertFalse((repo / ".claude/quality-gates.json").exists())
+                for rel in (f".claude/{READINESS}/SKILL.md", f".claude/{READINESS}/check_candidate.py",
+                            "knowledge/PRODUCTION_READINESS.md", "templates/RELEASE_CHECKLIST.md",
+                            ".claude/agents/devops-sre.md"):
+                    self.assertEqual((repo / rel).is_file(), preset.startswith("dotnet"), rel)
         optout = self.app("optout", configured=False)
         self.cli(INSTALL, "--preset", "angular", "--target", optout, "--no-efficiency", "--apply")
         self.assertFalse((optout / ".claude/hooks/quality_guard.py").exists())

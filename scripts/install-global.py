@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Install or update a small user-level Claude efficiency profile, optionally
-adding the project efficiency overlay to existing repositories. Preview by default."""
+adding the project efficiency overlay to existing repositories. Use --readiness-only
+for a separate .NET release review installation. Preview by default."""
 from __future__ import annotations
 
 import argparse
@@ -19,6 +20,15 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "global" / "claude"
 OVERLAY = ROOT / "overlays" / "claude-efficiency" / ".claude"
 SHARED_SKILLS = ("efficient-task", "failure-root-cause", "evidence-review")
+DOTNET = ROOT / "setups" / "dotnet"
+READINESS = "skills/production-readiness"
+READINESS_ASSETS = {
+    f"{READINESS}/SKILL.md": DOTNET / ".claude" / READINESS / "SKILL.md",
+    f"{READINESS}/check_candidate.py": DOTNET / ".claude" / READINESS / "check_candidate.py",
+    f"{READINESS}/knowledge/PRODUCTION_READINESS.md": DOTNET / "knowledge/PRODUCTION_READINESS.md",
+    f"{READINESS}/templates/RELEASE_CHECKLIST.md": DOTNET / "templates/RELEASE_CHECKLIST.md",
+    "agents/devops-sre.md": DOTNET / ".claude/agents/devops-sre.md",
+}
 STATE = "ai-engineering-setups/manifest.json"
 MODEL_IDS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2")
 RULES = ("rules/dotnet-async-concurrency.md", "rules/dotnet-code-shape.md")
@@ -201,20 +211,26 @@ def plan(root: Path, args):
     def propose(rel, old, new):
         if old != new:
             changes[rel] = (old, new)
-    current = get(root, "settings.json")
-    original = read_object(current, "settings.json")
-    updated = update_settings(original, args, Path.home().resolve(), root)
-    if updated != original:
-        propose("settings.json", current, json_bytes(updated))
-    else:
-        print("UNCHANGED settings.json")
+    if not args.readiness_only:
+        current = get(root, "settings.json")
+        original = read_object(current, "settings.json")
+        updated = update_settings(original, args, Path.home().resolve(), root)
+        if updated != original:
+            propose("settings.json", current, json_bytes(updated))
+        else:
+            print("UNCHANGED settings.json")
+        for rel in RULES:
+            old = get(root, rel)
+            if old is not None:
+                propose(rel, old, scope_rule(old, rel))
     state_data = get(root, STATE)
     state = read_object(state_data, "managed manifest")
     managed = state.get("assets", {})
     if not isinstance(managed, dict):
         raise ValueError("Invalid managed manifest assets.")
     next_managed = dict(managed)
-    for rel, asset in sorted(profile_assets().items()):
+    assets = READINESS_ASSETS if args.readiness_only else profile_assets()
+    for rel, asset in sorted(assets.items()):
         if linklike(asset):
             raise ValueError("Unsafe profile asset.")
         old = get(root, rel)
@@ -224,10 +240,6 @@ def plan(root: Path, args):
             continue
         propose(rel, old, new)
         next_managed[rel] = sha(new)
-    for rel in RULES:
-        old = get(root, rel)
-        if old is not None:
-            propose(rel, old, scope_rule(old, rel))
     new_state = {"version": 1, "assets": next_managed}
     if state != new_state:
         propose(STATE, state_data, json_bytes(new_state))
@@ -269,6 +281,7 @@ def rollback(root: Path, backup: Path, apply: bool):
         raise ValueError("Backup belongs to a different configuration.")
     allowed = {"settings.json", STATE, *RULES}
     allowed.update(profile_assets())
+    allowed.update(READINESS_ASSETS)
     records = manifest.get("files")
     if not isinstance(records, list) or not records:
         raise ValueError("Invalid rollback manifest.")
@@ -331,6 +344,8 @@ def main():
     parser.add_argument("--config-dir", type=Path, default=Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"))
     parser.add_argument("--apply", action="store_true", help="Apply after preview; no network calls.")
     parser.add_argument("--keep-models", action="store_true", help="Preserve model, effort and subagent defaults (custom providers).")
+    parser.add_argument("--readiness-only", action="store_true",
+                        help="Install only the .NET release review, its references, offline check and read-only reviewer.")
     parser.add_argument("--harden", action="store_true", help="Narrow exact whole-home Read allow and add targeted credential denies.")
     parser.add_argument("--deny-path", action="append", default=[], help="Additional literal credential file paths (requires --harden).")
     parser.add_argument("--mcp-timeout-ms", type=int, help="Optional user-level startup timeout; normally leave unchanged.")
@@ -338,6 +353,9 @@ def main():
     parser.add_argument("--projects-root", action="append", default=[], type=Path, help="Add overlay to configured direct child Git checkouts; repeat for multiple roots.")
     parser.add_argument("--rollback", type=Path, help="Preview/restore unchanged files from an installer backup.")
     args = parser.parse_args()
+    if args.readiness_only and (args.rollback or args.project or args.projects_root or args.harden
+                                or args.deny_path or args.mcp_timeout_ms is not None):
+        parser.error("--readiness-only is separate from profile, project and rollback options.")
     if args.deny_path and not args.harden:
         parser.error("--deny-path requires --harden")
     if args.mcp_timeout_ms is not None and not 1000 <= args.mcp_timeout_ms <= 300000:
@@ -366,7 +384,11 @@ def main():
         result = subprocess.run(cmd, check=False)
         if result.returncode:
             status = result.returncode
-    print("Restart Claude sessions; use /status, /effort and /context to verify effective settings.")
+    if args.readiness_only:
+        if args.apply:
+            print("In a new Claude session, check for conflicts and try /production-readiness staging suggest.")
+    else:
+        print("Restart Claude sessions; use /status, /effort and /context to verify effective settings.")
     return status
 
 
