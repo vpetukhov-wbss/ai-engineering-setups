@@ -62,6 +62,9 @@ class AutoRefresh(unittest.TestCase):
                 amended = (changes or {}).get(path, original)
                 if amended is not None:
                     z.writestr(PREFIX + path, amended)
+            for path, extra in (changes or {}).items():
+                if path not in policy["paths"]:
+                    z.writestr(PREFIX + path, extra)
             z.writestr(PREFIX + BASE + ".claude/settings.json", b"do not deploy")
             z.writestr(PREFIX + "../escape.txt", b"outside")
         return data.getvalue()
@@ -146,6 +149,43 @@ raise SystemExit(dotnet_auto.refresh(Path(sys.argv[2]),fetch))
         self.cli(*self.flags, "--apply")
         self.assertIn("Newer upstream", (self.app / RULE).read_text(encoding="utf-8"))
         self.assertIn("SKIP unavailable root", (self.runner / "last-run.log").read_text(encoding="utf-8"))
+
+    def test_concurrent_refresh_skips_and_crashed_owner_releases_lock(self):
+        self.cli(*self.flags, "--apply")
+        code = """import sys
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+import dotnet_auto
+with (Path(sys.argv[1]) / "refresh.lock").open("a+b") as lock:
+    assert dotnet_auto.acquire_lock(lock)
+    print("locked", flush=True)
+    sys.stdin.read(1)
+"""
+        with subprocess.Popen([sys.executable, "-I", "-B", "-S", "-c", code, self.runner],
+                              cwd=self.root, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              text=True) as owner:
+            try:
+                self.assertEqual(owner.stdout.readline().strip(), "locked")
+                self.assertFalse(self.refresh(b"must not fetch"))
+                self.assertFalse((self.runner / "last-run.json").exists())
+            finally:
+                owner.kill()
+                owner.wait(timeout=10)
+        self.assertTrue(self.refresh(self.archive()))
+
+    def test_unenrolled_entry_points_block_refresh_only_in_managed_layers(self):
+        self.cli(*self.flags, "--apply")
+        original = (self.app / RULE).read_bytes()
+        updated = original + b"\nReviewed change.\n"
+        for path in (BASE + ".claude/skills/new/SKILL.md", BASE + ".claude/agents/new.md",
+                     "overlays/maui-cross-platform/.claude/rules/new.md"):
+            with self.subTest(path=path):
+                (self.runner / "last-run.json").unlink(missing_ok=True)
+                self.assertTrue(self.refresh(self.archive({path: b"new", BASE + RULE: updated}), expected=2))
+                self.assertEqual((self.app / RULE).read_bytes(), original)
+        (self.runner / "last-run.json").unlink()
+        self.assertTrue(self.refresh(self.archive({"setups/angular/" + AGENT: b"other", BASE + RULE: updated})))
+        self.assertIn(b"Reviewed change.", (self.app / RULE).read_bytes())
 
     def test_rollback_cannot_leave_a_dangling_hook(self):
         self.cli(*self.flags, "--apply")

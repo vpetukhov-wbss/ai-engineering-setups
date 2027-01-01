@@ -72,6 +72,17 @@ def check_sections(name, body, titles):
             if headings.count(title) != 1 or not blocks[2 * headings.index(title) + 2].strip()]
 
 
+def quoted_text(value):
+    # The shipped YAML subset uses JSON-compatible double-quoted strings.
+    if not value.startswith('"'):
+        return False
+    try:
+        text = json.loads(value).strip()
+        return bool(text) and not text.startswith("#")
+    except json.JSONDecodeError:
+        return False
+
+
 def check_skill(root, name, base_pack=None):
     skill = root / ".claude/skills" / name
     path = skill / "SKILL.md"
@@ -84,10 +95,13 @@ def check_skill(root, name, base_pack=None):
         return [f"{name}: malformed frontmatter"]
     header, body = match.groups()
     # The shipped preset uses one-line scalar fields. Fail closed on duplicates.
-    for field in ("name", "description"):
-        values = re.findall(rf"^{field}:[ \t]*(.*)$", header, re.M)
-        value = values[0].strip().strip("\"'").strip() if len(values) == 1 else ""
-        if not value or value.startswith("#") or (field == "name" and value != name):
+    for field in ("name", "description", "argument-hint"):
+        values = re.findall(rf"^{field}[ \t]*:(.*)$", header, re.M)
+        if field == "argument-hint" and not values:
+            continue
+        value = values[0].strip() if len(values) == 1 and values[0].startswith(" ") else ""
+        valid = value == name if field == "name" else quoted_text(value)
+        if not valid:
             errors.append(f"{name}: invalid {field}")
     if not body.strip():
         return errors + [f"{name}: empty body"]
@@ -199,9 +213,14 @@ def validate(root, skills_only=False, pack_only=False, maui_overlay=None):
         if not local_file(root, path):
             raise ValueError("missing or linked settings.json")
         settings = json.loads(path.read_text(encoding="utf-8-sig"))
-        if not isinstance(settings["permissions"]["deny"], list):
+        if not isinstance(settings, dict):
+            raise ValueError("expected settings object")
+        permissions = settings.get("permissions", {})
+        if not isinstance(permissions, dict):
+            raise ValueError("expected permissions object")
+        if not isinstance(permissions.get("deny", []), list):
             problems.append("expected permissions.deny array")
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         problems.append(f"settings: {exc}")
     for directory in ("agents", "rules", "skills"):
         for path in (root / ".claude" / directory).rglob("*.md"):

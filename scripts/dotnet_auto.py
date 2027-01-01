@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import io
 import os
 from pathlib import Path
@@ -33,6 +34,10 @@ ARCHIVE = "https://codeload.github.com/vpetukhov-wbss/ai-engineering-setups/zip/
 PREFIX = "ai-engineering-setups-main/"
 LIMIT = 16 * 1024 * 1024
 DAY = 86400
+ENTRY_POINT = re.compile(
+    rf"(?:{re.escape(DOTNET)}|{re.escape(MAUI)})/\.claude/"
+    r"(?:skills/[^/]+/SKILL\.md|(?:agents|rules)/[^/]+\.md)"
+)
 
 
 def hook_for(config):
@@ -146,8 +151,15 @@ def download():
 def prepare(folder, policy, archive, staging):
     """Read only allowlisted text entries. No extractall, downloaded scripts or target imports."""
     with zipfile.ZipFile(io.BytesIO(archive)) as source:
-        if len(set(source.namelist())) != len(source.infolist()):
+        names = set(source.namelist())
+        if len(names) != len(source.infolist()):
             raise ValueError("Duplicate archive entry.")
+        # Staging only enrolled files would hide new, unreferenced entry points.
+        enrolled = {path for path in policy["paths"] if ENTRY_POINT.fullmatch(path)}
+        upstream = {name[len(PREFIX):] for name in names
+                    if name.startswith(PREFIX) and ENTRY_POINT.fullmatch(name, len(PREFIX))}
+        if upstream != enrolled:
+            raise ValueError("Pack entry points changed. Review the installer before upgrading.")
         for path in policy["paths"]:
             if path in PINNED:
                 data = get(folder, PINNED[path])
@@ -177,20 +189,32 @@ def prepare(folder, policy, archive, staging):
         raise ValueError("Pack layout changed. Review the installer before upgrading.")
 
 
+def acquire_lock(stream):
+    """Keep the same lock file across launches. Closing the handle releases the OS lock."""
+    try:
+        if os.name == "nt":
+            import msvcrt
+            stream.seek(0)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        if exc.errno in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+            return False
+        raise
+    return True
+
+
 def refresh(config, fetch=download):
     """Run at most one network check per day across simultaneous sessions."""
     folder = config / FOLDER
     policy = read_object(get(config, FOLDER + "/policy.json"), "update policy")
     if not policy.get("enabled"):
         return 0
-    lock = safe_path(folder, "running")
-    try:
-        if lock.exists() and time.time() - lock.stat().st_mtime > 600:
-            lock.unlink()
-        lock.touch(exist_ok=False)
-    except FileExistsError:
-        return 0
-    try:
+    with safe_path(folder, "refresh.lock").open("a+b") as lock:
+        if not acquire_lock(lock):
+            return 0
         last = read_object(get(folder, "last-run.json"), "last run")
         now = int(time.time())
         if 0 <= now - last.get("attempt", 0) < DAY:
@@ -238,8 +262,6 @@ def refresh(config, fetch=download):
         write(folder, "last-run.log", log.getvalue().encode())
         write(folder, "last-run.json", json_bytes(record))
         return status
-    finally:
-        lock.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

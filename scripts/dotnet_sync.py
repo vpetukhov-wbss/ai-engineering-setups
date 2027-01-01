@@ -12,6 +12,9 @@ BASELINES = Path(__file__).with_name("dotnet-baselines.json")
 STATE = "manifest.json"  # Reserved backup entry for the private per-checkout receipt.
 ENTRY = ".claude/skills/"
 REF = re.compile(r"[`(]((?:knowledge|templates|references)/[A-Za-z0-9_-]+\.md)[`)]")
+GUIDE_REF = re.compile(r"(?:\]\(|`)((?:\.\./templates/)?[A-Za-z0-9_-]+\.md)(?:#[\w-]+)?[)`]")
+COMMAND = re.compile(r"`/([a-z0-9-]+)(?=[ `])")
+VALIDATOR = "scripts/validate-setup.py"
 
 
 def fingerprint(data):
@@ -26,11 +29,24 @@ DOTNET = "setups/dotnet"
 
 
 def dependencies(entry, data):
+    # Templates can ask authors to cite a project-local source index.
+    # Those citations are not managed inputs to the installed workflow.
+    if entry.startswith("templates/"):
+        return set()
     text = data.decode("utf-8-sig")
     refs = {entry.rsplit("/", 1)[0] + "/" + ref if ref.startswith("references/") else ref
             for ref in REF.findall(text)}
     if entry == ENTRY + "production-readiness/SKILL.md":
         refs.add(ENTRY + "production-readiness/check_candidate.py")
+    if entry.endswith("/SKILL.md"):
+        for command in COMMAND.findall(text):
+            # The base MAUI dispatcher explicitly offers an optional overlay.
+            if entry == ENTRY + "maui-mobile/SKILL.md" and command.startswith("maui-"):
+                continue
+            refs.add(ENTRY + command + "/SKILL.md")
+    if entry.startswith("knowledge/"):
+        for ref in GUIDE_REF.findall(text):
+            refs.add(ref[3:] if ref.startswith("../templates/") else "knowledge/" + ref)
     if entry.startswith((AGENTS, RULES)):
         refs.update(re.findall(r"`(\.claude/(?:skills/[a-z0-9-]+/SKILL|rules/[a-z0-9-]+)\.md)`", text))
         if entry.startswith(AGENTS):
@@ -44,7 +60,7 @@ def dependencies(entry, data):
 def source_files(base):
     """Map each managed project path to its trusted preset or MAUI overlay path."""
     root = base.parents[1]
-    paths = {"scripts/validate-setup.py": DOTNET + "/scripts/validate-setup.py"}
+    paths = {VALIDATOR: DOTNET + "/" + VALIDATOR}
     for prefix in (DOTNET, MAUI):
         layer = root / prefix
         for pattern in (ENTRY + "*/SKILL.md", AGENTS + "*.md", RULES + "*.md"):
@@ -66,7 +82,7 @@ def pack(base):
     for name, data in assets.items():
         if not data:
             raise ValueError(f"Missing .NET asset: {name}")
-        if name.startswith((AGENTS, RULES)) or name.endswith("/SKILL.md"):
+        if name.endswith(".md"):
             available = assets.keys() if name in mobile else assets.keys() - mobile
             if dependencies(name, data) - available:
                 raise ValueError(f"Unresolved .NET pack dependency: {name}")
@@ -79,22 +95,27 @@ def plan(target, assets, previous, baselines, mobile):
         raise ValueError("Invalid project manifest.")
     changes, conflicts, tracked = {}, set(), dict(managed)
 
-    def known(name, data):
+    def known(name, data, *, identify=False):
         if data is None:
             return False
-        expected = [managed[name]] if name in managed else baselines.get(name, [])
-        return fingerprint(data) in expected or fingerprint(data) == fingerprint(assets[name])
+        digest = fingerprint(data)
+        if digest == managed.get(name) or digest == fingerprint(assets[name]):
+            return True
+        # A branch switch can restore a published release. Recognize it as a
+        # preset without authorizing overwrites against a different receipt.
+        return (identify or name not in managed) and digest in baselines.get(name, [])
 
     core = assets.keys() - mobile
     snapshot = {name: get(target, name) for name in core if name.endswith("/SKILL.md")}
-    if (sum(known(name, data) for name, data in snapshot.items()) < 2
+    if (sum(known(name, data, identify=True) for name, data in snapshot.items()) < 2
             or not get(target, "knowledge/DOTNET_CSHARP.md")):
         print("SKIP: no recognized .NET preset. Use a preset for a new project.")
         return None
     # The base pack includes maui-mobile. Only the overlay adds the platform skills.
     has_maui = (
         get(target, "knowledge/MAUI_CROSS_PLATFORM.md") is not None
-        and any(known(name, get(target, name)) for name in mobile if name.endswith("/SKILL.md")))
+        and any(known(name, get(target, name), identify=True)
+                for name in mobile if name.endswith("/SKILL.md")))
     names = assets.keys() if has_maui else core
     print("Profile: " + ("dotnet-maui" if has_maui else "dotnet"))
     for name in sorted(names):
@@ -103,12 +124,17 @@ def plan(target, assets, previous, baselines, mobile):
         old = snapshot[name]
         if (old is not None and not known(name, old)) or (old is None and name in managed):
             conflicts.add(name)
+            # Remember presence, never adopt the user's custom bytes as owned.
+            tracked.setdefault(name, None)
+        elif old is not None:
+            # Remember existing published files even when their update waits.
+            tracked.setdefault(name, fingerprint(old))
     for name in sorted(conflicts):
         print(f"CONFLICT preserved (custom or removed): {name}")
 
     # A missing guide can block a skill, then its agent and rule, independent of file order.
-    requirements = {n: dependencies(n, assets[n]) for n in names
-                    if n.startswith((AGENTS, RULES)) or n.endswith("/SKILL.md")}
+    requirements = {n: dependencies(n, assets[n]) for n in names if n.endswith(".md")}
+    requirements[VALIDATOR] = {n for n in names if n.startswith((AGENTS, RULES, ENTRY))}
     while True:
         deferred = {n for n, deps in requirements.items() if n not in conflicts and deps & conflicts}
         if not deferred:
@@ -118,6 +144,8 @@ def plan(target, assets, previous, baselines, mobile):
         conflicts.update(deferred)
 
     def order(name):
+        if name == VALIDATOR:
+            return (3, name)
         return (2 if name.startswith((AGENTS, RULES)) else 1 if name.endswith("/SKILL.md") else 0, name)
 
     for name in sorted(names - conflicts, key=order):
@@ -154,9 +182,11 @@ def save_backup(config, target, key, changes):
 
 def restore_plan(config, target, key, assets, backup):
     backup = backup.expanduser().absolute()
+    resolved = backup.resolve()
     if (linklike(config / "backups") or linklike(backup)
-            or backup.resolve().parent != config / "backups" or not backup.name.startswith("dotnet-skills-")):
+            or resolved.parent != config / "backups" or not resolved.name.startswith("dotnet-skills-")):
         raise ValueError("Use the printed .NET backup under the selected config directory.")
+    backup = resolved
     manifest = read_object(get(backup, "rollback.json"), "rollback manifest")
     entries = manifest.get("files")
     if (manifest.get("version") != 1 or manifest.get("project") != str(target)

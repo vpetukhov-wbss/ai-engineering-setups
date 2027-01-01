@@ -71,7 +71,7 @@ def get(root: Path, rel: str) -> bytes | None:
 
 def write(root: Path, rel: str, data: bytes, *, private: bool = True):
     dest = safe_path(root, rel)
-    dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700 if private else 0o777)
     mode = stat.S_IMODE(dest.stat().st_mode) if dest.exists() else (0o600 if private else 0o644)
     fd, filename = tempfile.mkstemp(prefix=".ai-setup-", dir=dest.parent)
     try:

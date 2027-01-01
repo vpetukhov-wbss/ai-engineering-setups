@@ -1,10 +1,12 @@
 """Exercise the CLI against disposable .NET and MAUI worktrees without a Claude session."""
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 DOTNET = ROOT / "setups/dotnet"
@@ -155,6 +157,74 @@ class DotnetPackSync(unittest.TestCase):
         self.sync("--apply", expected=1)
         self.assertFalse((repo / RULE).exists())
         self.assertEqual((repo / AGENT).read_bytes(), b"LOCAL_AGENT_MARKER")
+        # A first-adoption conflict is remembered without trusting its bytes.
+        (repo / AGENT).unlink()
+        self.assertIn("CONFLICT preserved (custom or removed): " + AGENT, self.sync("--apply", expected=1))
+        self.assertFalse((repo / AGENT).exists())
+
+    def test_guide_and_entry_conflicts_defer_transitive_dependents(self):
+        repo = self.project("review", "dotnet")
+        (repo / "knowledge/DATA_OPERATIONS.md").write_bytes(b"custom")
+        for name in ("async-concurrency-review", "production-readiness", "architecture-decision"):
+            (repo / f".claude/skills/{name}/SKILL.md").write_bytes(b"custom")
+        pending = ["knowledge/DISTRIBUTED_LOCKING.md", "scripts/validate-setup.py",
+                   ".claude/agents/code-reviewer.md"]
+        pending.extend(f".claude/skills/{name}/SKILL.md" for name in
+                       ("code-review", "delivery-infrastructure", "requirements-to-solution"))
+        for path in pending:
+            (repo / path).unlink()
+        output = self.sync("--apply", expected=1)
+        for path in pending:
+            self.assertIn("DEFER (dependency conflict): " + path, output)
+            self.assertFalse((repo / path).exists())
+
+    def test_previous_release_identifies_branch_without_overwriting_older_pack(self):
+        repo = self.project("switched", "dotnet")
+        # Simulate a later release and its receipt, then check out an older tree.
+        with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+            from dotnet_sync import pack, fingerprint, plan
+        assets, mobile = pack(DOTNET)
+        baselines, managed = {}, {}
+        for path, data in assets.items():
+            if path.endswith("/SKILL.md") and path not in mobile:
+                baselines[path] = [fingerprint(data)]
+                assets[path] += b"\nNew release.\n"
+                managed[path] = fingerprint(assets[path])
+        with patch("builtins.print"):
+            changes, tracked, conflicts = plan(repo, assets, {"assets": managed}, baselines, mobile)
+        self.assertTrue(conflicts)
+        self.assertFalse(changes)
+        self.assertEqual(tracked[SKILL], managed[SKILL])
+
+    def test_restore_with_alias_for_parent_but_not_backup_itself(self):
+        repo = self.project("restore", "dotnet")
+        (repo / RULE).write_bytes(OLD_RULE)
+        self.sync("--apply")
+        backup, = (self.config / "backups").iterdir()
+        alias = self.root / "profile-alias"
+        try:
+            alias.symlink_to(self.config, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Links unavailable")
+        direct = backup.with_name("dotnet-skills-alias")
+        direct.symlink_to(backup, target_is_directory=True)
+        args = ("install-global.py", "--sync-dotnet", "--project", repo, "--apply", "--rollback")
+        self.cli(*args, direct, expected=2)
+        self.cli(*args, alias / "backups" / backup.name)
+        self.assertEqual((repo / RULE).read_bytes(), OLD_RULE)
+
+    @unittest.skipIf(os.name == "nt", "POSIX mode comparison")
+    def test_project_directory_follows_umask(self):
+        repo = self.project("shared", "dotnet")
+        standard = repo / "standard"
+        standard.mkdir()
+        folder = (repo / SKILL).parent
+        (repo / SKILL).unlink()
+        folder.rmdir()
+        self.sync("--apply")
+        self.assertEqual(stat.S_IMODE(folder.stat().st_mode), stat.S_IMODE(standard.stat().st_mode))
+        receipt, = (self.config / "ai-engineering-setups/dotnet").glob("*.json")
+        self.assertEqual(stat.S_IMODE(receipt.parent.stat().st_mode) & 0o077, 0)
 
     def test_dependency_conflict_defers_both_rule_and_agent_until_resolved(self):
         for index, dependency in enumerate((SKILL, GUIDE)):

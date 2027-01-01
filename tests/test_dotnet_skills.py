@@ -87,6 +87,32 @@ class DotnetSkills(unittest.TestCase):
         path.unlink()
         self.assertIn("efcore-data: missing SKILL.md", self.cli(self.target / CHECK, expected=1))
 
+    def test_validator_requires_bare_name_and_quoted_routing_text(self):
+        path = self.target / EF
+        text = path.read_text(encoding="utf-8")
+        description = next(line for line in text.splitlines() if line.startswith("description:"))
+        for value in ("null", "true", "[unfinished", '"unterminated', '"   "', '"ok" junk',
+                      '"first"\ndescription: "duplicate"'):
+            with self.subTest(value=value):
+                path.write_text(text.replace(description, "description: " + value), encoding="utf-8")
+                self.assertIn("invalid description", self.cli(self.target / CHECK, expected=1))
+        path.write_text(text.replace("name: efcore-data", 'name: "efcore-data"'), encoding="utf-8")
+        self.assertIn("invalid name", self.cli(self.target / CHECK, expected=1))
+        path.write_text(text.replace(description, description + "\nargument-hint: null"), encoding="utf-8")
+        self.assertIn("invalid argument-hint", self.cli(self.target / CHECK, expected=1))
+
+    def test_settings_optional_permissions_and_deny_are_type_checked(self):
+        path = self.target / ".claude/settings.json"
+        for settings in ({"model": "sonnet"}, {"permissions": {}}, {"permissions": {"deny": []}}):
+            with self.subTest(settings=settings):
+                path.write_text(json.dumps(settings), encoding="utf-8")
+                self.cli(self.target / CHECK)
+        for settings, reason in (([], "settings object"), ({"permissions": None}, "permissions object"),
+                                 ({"permissions": {"deny": "all"}}, "permissions.deny array")):
+            with self.subTest(settings=settings):
+                path.write_text(json.dumps(settings), encoding="utf-8")
+                self.assertIn(reason, self.cli(self.target / CHECK, expected=1))
+
     def test_linked_markdown_belongs_to_the_skill_without_frontmatter(self):
         path = self.target / EF
         ref = path.parent / "references/query.md"
