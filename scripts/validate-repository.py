@@ -15,6 +15,8 @@ AWS_AGENTIC = ROOT/'setups'/'aws-agentic-ai'
 EFFICIENCY = ROOT/'overlays'/'claude-efficiency'
 GLOBAL = ROOT/'global'/'claude'
 errors=[]
+subprocess.run([sys.executable, "-I", "-B", str(BASE/"scripts/validate-setup.py"),
+                "--maui-overlay", str(MAUI)], check=True)
 for file in ('README.md','LICENSE','CONTRIBUTING.md','SECURITY.md','scripts/install.py','scripts/install-global.py','docs/GLOBAL_CLAUDE_PROFILE.md'):
     if not (ROOT/file).is_file(): errors.append(f'Missing {file}')
 for root in (BASE,MAUI,ANGULAR,IONIC,AWS_AGENTIC,EFFICIENCY,ROOT/"setups/dual",ROOT/"setups/wbss"):
@@ -24,6 +26,8 @@ for root in (BASE,MAUI,ANGULAR,IONIC,AWS_AGENTIC,EFFICIENCY,ROOT/"setups/dual",R
     claude=root/'.claude'
     for folder in ('agents','rules','skills'):
         for p in (claude/folder).rglob('*.md'):
+            if root == BASE and folder == "skills" and p.parent.name == "references":
+                continue  # Validated with its owning .NET entry point above.
             body=p.read_text(encoding='utf-8')
             if not re.match(r'^---\n[\s\S]*?\n---\n',body):
                 errors.append(f'Invalid frontmatter: {p}')
@@ -32,6 +36,7 @@ for root in (BASE,MAUI,ANGULAR,IONIC,AWS_AGENTIC,EFFICIENCY,ROOT/"setups/dual",R
             if folder!='rules' and ('name:' not in frontmatter or 'description:' not in frontmatter):
                 errors.append(f'Missing name/description: {p}')
             if folder=='skills':
+                if not body.split('\n---\n', 1)[1].strip(): errors.append(f'Empty skill: {p}')
                 if p.name!='SKILL.md': errors.append(f'Skill filename must be SKILL.md: {p}')
                 if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*',p.parent.name):
                     errors.append(f'Invalid skill directory name: {p.parent}')

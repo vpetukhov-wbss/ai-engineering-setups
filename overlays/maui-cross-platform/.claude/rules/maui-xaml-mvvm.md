@@ -3,16 +3,13 @@ paths:
   - "**/*.xaml"
   - "**/*.xaml.cs"
   - "**/*ViewModel.cs"
+  - "**/ViewModels/**/*.cs"
   - "**/MauiProgram.cs"
 ---
 
-# maui-xaml-mvvm
+# XAML and MVVM
 
-- Use clear responsibility separation: `.xaml` for view structure, `.xaml.cs` for platform/view glue, ViewModel for screen state and commands, services for business and IO.
-- For nontrivial bindings set `x:DataType` on pages and each DataTemplate; never silence incorrect bindings with `x:Object`.
-- Prefer CommunityToolkit.Mvvm observable/command generators if compatible with existing dependencies; no unnecessary framework abstractions.
-- Async commands must control reentrancy, error states, cancellations, and actual user feedback.
-- Register page/ViewModel/service lifetimes intentionally in MauiProgram; no ambient global mutable state for user/tenant.
-- Ensure UI updates run on main thread, respect reduced motion where applicable, dispose subscriptions and native handlers.
-- Build keyboard/screen reader/touch accessibility and phone/tablet/window layouts from requirements, not post-release.
-- Document which UI/performance assertions were actually measured on devices.
+- Confirm a MAUI project. For a screen or command change use `.claude/skills/maui-feature/SKILL.md`. Keep XAML for structure, code-behind for view glue, ViewModel for state and services for business I/O. Prefer existing compatible MVVM generators over introducing another framework.
+- Set the appropriate `x:DataType` on bound views and data templates. Correct mismatches instead of silencing binding checks. Verify behavior after template reuse and navigation.
+- Choose page, ViewModel and service lifetimes deliberately. Keep tenant and account state out of mutable globals. Dispose handlers and subscriptions. Dispatch UI updates to the main thread.
+- Exercise double taps, cancellation, stale completions and retry after failure. Verify feedback, keyboard and screen reader access, reduced motion and responsive layouts. Distinguish device observations from code inspection.

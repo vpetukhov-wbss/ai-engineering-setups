@@ -2,17 +2,13 @@
 paths:
   - "**/*.cs"
   - "**/*.razor"
-  - "**/*.razor.cs"
-  - "**/*.xaml.cs"
+  - "**/*.cshtml"
 ---
-# C# async/await and bounded concurrency
-- Read `knowledge/ASYNC_AWAIT_CONCURRENCY.md` for examples, exceptions, and official references before non-trivial async changes.
-- Avoid sync-over-async (`.Result`, `.Wait`, blocking `GetResult`) on request/UI paths; use `Task`-returning APIs and `await` end-to-end.
-- `async void` only for event signatures that demand it; no unobserved/unowned Tasks or request-scoped fire-and-forget jobs.
-- Propagate cancellation to I/O; distinguish caller cancellation from timeout/transient fault and preserve committed side effects.
-- Use `Task.WhenAll` only for independent, bounded work. Never parallelize access to a shared EF Core `DbContext`; add backpressure to bulk fan-out.
-- Avoid `Task.Run` for already-async I/O or as an ASP.NET Core throughput workaround; choose background workers for owned long work.
-- Don't await under lock/monitor; use async coordination with `try/finally` when needed.
-- Use `ConfigureAwait(false)` purposefully in general-purpose libraries, **not** as a blanket app rule; MAUI/Blazor UI dispatch matters.
-- `Task.Delay` is valid for cancellable waits, but isn't a durable scheduler; use background services/queues where warranted.
-- Review cancellation, exceptions, resource lifetimes, concurrent updates and rollback behavior with tests; do not claim faster without measurement.
+
+# Async work and cancellation
+
+- Await I/O directly. Avoid blocking waits, wrapping async calls in `Task.Run` and unowned tasks. Limit `async void` to required event signatures with failure handling.
+- Propagate cancellation while work is reversible. Separate caller disconnects, dependency timeouts and shutdown. After durable acceptance give remaining work an owner, its own scope and a bounded deadline. Reconcile uncertain commits before replay.
+- Preserve sequential dependencies. Bound independent work against shared capacity. Never issue concurrent operations on one DbContext. Observe all failures and apply backpressure on full queues. A timer alone cannot guarantee durable scheduling.
+- Never await inside a monitor. Release an async gate in finally only after acquiring it. Respect UI dispatch and disposal when resuming. Use `ConfigureAwait(false)` only where context capture is unnecessary.
+- For fan-out, background jobs or lifecycle races use `.claude/skills/async-concurrency-review/SKILL.md`. Test faults, cancellation, ownership and recovery under controlled interleavings.

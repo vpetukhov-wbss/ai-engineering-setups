@@ -1,15 +1,32 @@
 ---
 name: requirements-to-solution
-description: "Translate business requirements into domain models, acceptance criteria, design options, and a deployable implementation plan."
+description: "Turn a business request into domain rules, acceptance examples, scoped design choices and a testable delivery plan."
 ---
 
-# Requirements → solution
-1. Inspect repository, `CLAUDE.md`, relevant features and ADRs before design. If no repo, work from explicit assumptions.
-2. Extract business goals, actors, use cases, business terminology, validations, invariant rules, data and authorization ownership.
-3. Enumerate user journeys and domain events; illustrate happy, invalid, concurrent and integration-failure paths.
-4. Capture measurable NFRs: P95, availability, peak traffic, tenancy, offline, audit, privacy, regulatory, budget, deployment team capacity.
-5. Surface **only blocking unknowns** as questions; label others assumptions with confidence and validation plan.
-6. Evaluate 2–3 architecture options using `knowledge/ARCHITECTURE_PLAYBOOK.md`; score complexity, team fit, cost, failure modes, evolvability.
-7. Choose one simplest viable option; decide module and transaction boundaries, API contracts, events, data ownership, auth, observability and release strategy.
-8. Produce a solution proposal per `templates/SOLUTION_PROPOSAL.md`, separate phased tasks with verifiable acceptance tests and estimates as ranges (if requested).
-9. Do **not implement** until explicitly asked to implement; requirements-only task returns design and clear next action.
+# Translate requirements into a solution
+
+## Workflow
+
+1. Read the request, nearby behavior, tests, contracts and ADRs. Preserve the business vocabulary. Distinguish reported needs from verified facts. Without repository access identify assumptions and how to validate them.
+2. Use the relevant sections of `templates/BUSINESS_BRIEF.md`. Identify outcome, actors, tenant and resource permissions, exclusions, data owner and system of record.
+3. For conditional rules build a decision table. For a lifecycle list allowed transitions, guards, resulting events and prohibited effects. Tie each requirement to an owner, input, Given/When/Then test and observable result.
+4. Identify material constraints on latency, peak load, availability, audit, privacy, offline use, budget and team capacity. Give a measurement method. Mark missing targets as unknown.
+5. Ask only questions that change a safe decision. Record other assumptions with confidence, owner and validation plan.
+
+## Decisions
+
+- A translation typo needs the exact locale, value and a rendering check.
+- For a consequential boundary change, compare viable options using `knowledge/ARCHITECTURE_PLAYBOOK.md` and take the decision to `/architecture-decision`. Evaluate failure recovery, change cost, scale and team fit.
+- Separate permission to decline individual lines from permission to substitute products. Leave substitution pending clarification of consent if the policy is missing.
+
+## Example
+
+“Cancel until production starts.” Given an authorized buyer and production operator acting on the same accepted order version, when cancellation races production start, at most one transition may succeed. A cancelled order cannot start production. Confirm whether either action has priority. See **Competing transitions** in `knowledge/APPLICATION_DECISIONS.md`.
+
+## Verification
+
+Walk success, invalid input, unauthorized access, simultaneous actions and integration failure where relevant. Check that the tests cover both the new state and absence of forbidden effects. Identify the transaction owner, API response, retry rules and telemetry for each risky step.
+
+## Output
+
+Return the relevant parts of `templates/SOLUTION_PROPOSAL.md` with dependencies, acceptance tests, phased rollout and rollback. Estimate ranges only on request. Keep analysis separate from implementation unless both were requested.

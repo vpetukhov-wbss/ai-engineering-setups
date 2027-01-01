@@ -5,10 +5,9 @@ paths:
   - "**/AndroidManifest.xml"
 ---
 
-# maui-android-platform
+# Android behavior and delivery
 
-- Verify Android API target/minimum and toolchain rather than copying old manifest defaults.
-- Handle denied/revoked permissions, system back/navigation, deep link intent validation, Android activity recreation, OS process death and notification permission.
-- Avoid public shared file paths and accidental sensitive storage leaks; use platform storage as appropriate.
-- Keep keystore passwords, private keys and package signing data out of repository and logs.
-- Release to Google Play with signed AAB and explicit approval; record actual device tests and CI evidence.
+- Confirm the MAUI Android target, minimum and target API levels, SDK and JDK against the project and current publication requirements. Inspect the merged manifest for exported components and unnecessary permissions.
+- Request sensitive capabilities only when used. Verify refusal, revocation, notification behavior, scoped storage and battery limits. Protect private files and keep keystore material out of source, logs and chat.
+- Exercise system Back, activity recreation, process death and cold or warm deep links. Validate destinations and require the current account's authorization before loading data.
+- For release evidence follow `.claude/skills/maui-android-release/SKILL.md`. Identify the signed AAB, build, tested device and CI run. Obtain explicit approval even for an internal track upload.

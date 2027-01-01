@@ -102,6 +102,18 @@ Use `/production-readiness staging suggest` to identify release risks without ru
 
 All four .NET presets include the [review guide and worked example](setups/dotnet/knowledge/PRODUCTION_READINESS.md), [checklist](setups/dotnet/templates/RELEASE_CHECKLIST.md) and read-only review by `devops-sre`. For existing projects use the [optional personal installation](docs/GLOBAL_CLAUDE_PROFILE.md#release-review-only) or follow the [Bulgarian VS Code steps](docs/GETTING_STARTED.bg.md#преди-деплой-на-net-приложение).
 
+### Keep .NET skills, rules and agents in sync
+
+The base pack includes 10 agents and 7 rules. The MAUI overlay adds 6 agents and 6 rules. Each role preloads one primary skill. Advisory agents use only Read, Grep and Glob. See [role assignments](setups/dotnet/README.md#agent-routing).
+
+For [automatic updates](docs/GLOBAL_CLAUDE_PROFILE.md#automatic-net-updates), preview `python3 scripts/install-global.py --enable-dotnet-auto --projects-root /path/to/checkouts`. Add `--apply` to sync now and register one user-level Claude Code SessionStart hook. It checks public main for compatible Markdown updates at most once per day on startup or resume. [Bulgarian instructions](docs/GETTING_STARTED.bg.md#автоматично-обновяване-на-net-проекти).
+
+### Manual .NET refresh
+
+The four .NET presets share [17 procedures](setups/dotnet/.claude/skills) with decision criteria, worked examples and verification. Additional examples live in the [technical guides](setups/dotnet/knowledge). Use the [51 evaluation cases](tests/dotnet-scenarios.md) to compare answers in separate sessions.
+
+From this repository, preview `python3 scripts/install-global.py --sync-dotnet --projects-root /path/to/checkouts`. Add `--apply` after reviewing the plan. On Windows use `py -3`. This opt-in mode leaves user settings, permissions, hooks and application code alone. It updates recognized copies, reports custom files and keeps a private backup per changed checkout. See [recognition, conflicts and restore](docs/GLOBAL_CLAUDE_PROFILE.md#refresh-dotnet-skills) or the [Bulgarian instructions](docs/GETTING_STARTED.bg.md#обновяване-на-17-те-net-умения).
+
 ### Stack presets
 
 **Preview** a .NET setup installation into an existing application:

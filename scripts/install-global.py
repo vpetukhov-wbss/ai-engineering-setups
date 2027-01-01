@@ -6,15 +6,15 @@ from __future__ import annotations
 
 import argparse
 import copy
-import hashlib
-import json
 import os
 from pathlib import Path
 import re
-import stat
 import subprocess
 import sys
 import tempfile
+
+sys.dont_write_bytecode = True  # Preview must not create even a script cache.
+from profile_io import get, json_bytes, linklike, read_object, safe_path, sha, write
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "global" / "claude"
@@ -35,82 +35,6 @@ RULES = ("rules/dotnet-async-concurrency.md", "rules/dotnet-code-shape.md")
 GLOBS = ("**/*.cs", "**/*.razor", "**/*.cshtml", "**/*.xaml", "**/*.csproj", "**/*.sln", "**/*.slnx")
 SENSITIVE = ("~/.ssh/**", "~/.claude.json", "~/.claude/.credentials.json",
              "~/.aws/credentials", "~/.git-credentials")
-
-
-def sha(data: bytes | None) -> str | None:
-    return hashlib.sha256(data).hexdigest() if data is not None else None
-
-
-def json_bytes(value: object) -> bytes:
-    return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
-
-
-def unique_object(pairs):
-    value = {}
-    for key, item in pairs:
-        if key in value:
-            raise ValueError("Duplicate JSON key; resolve the configuration before updating.")
-        value[key] = item
-    return value
-
-
-def read_object(data: bytes | None, label: str) -> dict:
-    try:
-        value = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique_object) if data is not None else {}
-    except (ValueError, UnicodeError) as exc:
-        # Never echo credential-bearing config or a JSON parse snippet.
-        raise ValueError(f"{label} is not valid unique-key JSON.") from exc
-    if not isinstance(value, dict):
-        raise ValueError(f"{label} must contain a JSON object.")
-    return value
-
-
-def linklike(path: Path) -> bool:
-    # Windows directory junctions/ReparsePoints also matter.
-    try:
-        return path.is_symlink() or bool(getattr(path.lstat(), "st_file_attributes", 0) &
-                                         getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
-    except FileNotFoundError:
-        return False
-
-
-def safe_path(root: Path, relative: str) -> Path:
-    rel = Path(relative)
-    if rel.is_absolute() or ".." in rel.parts or not rel.parts or rel.drive:
-        raise ValueError("Invalid relative destination.")
-    current = root
-    for i, part in enumerate(rel.parts):
-        current = current / part
-        if linklike(current):
-            raise ValueError(f"Refusing link or junction: {relative}")
-        if current.exists() and i < len(rel.parts) - 1 and not current.is_dir():
-            raise ValueError(f"Parent is not a directory: {relative}")
-    if not current.resolve().is_relative_to(root):
-        raise ValueError(f"Destination escapes config directory: {relative}")
-    if current.exists() and not current.is_file():
-        raise ValueError(f"Destination is not a file: {relative}")
-    return current
-
-
-def get(root: Path, rel: str) -> bytes | None:
-    path = safe_path(root, rel)
-    return path.read_bytes() if path.exists() else None
-
-
-def write(root: Path, rel: str, data: bytes, *, private: bool = True):
-    dest = safe_path(root, rel)
-    dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    mode = stat.S_IMODE(dest.stat().st_mode) if dest.exists() else (0o600 if private else 0o644)
-    fd, filename = tempfile.mkstemp(prefix=".ai-setup-", dir=dest.parent)
-    try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.chmod(filename, mode)
-        os.replace(filename, dest)
-    finally:
-        Path(filename).unlink(missing_ok=True)
 
 
 def abs_pattern(path: Path) -> str:
@@ -282,9 +206,13 @@ def rollback(root: Path, backup: Path, apply: bool):
     allowed = {"settings.json", STATE, *RULES}
     allowed.update(profile_assets())
     allowed.update(READINESS_ASSETS)
+    from dotnet_auto import MANAGED
+    allowed.update(MANAGED)
     records = manifest.get("files")
     if not isinstance(records, list) or not records:
         raise ValueError("Invalid rollback manifest.")
+    coupled = any(isinstance(item, dict) and isinstance(item.get("path"), str)
+                  and item["path"] in MANAGED for item in records)
     restore = []
     seen = set()
     for record in records:
@@ -301,6 +229,9 @@ def rollback(root: Path, backup: Path, apply: bool):
         if sha(present) == record["before"]:
             print(f"ALREADY RESTORED: {rel}")
         elif sha(present) != record["after"]:
+            if coupled:
+                raise ValueError(f"{rel} changed after installation. Restore cancelled. "
+                                 "Use --disable-dotnet-auto to remove the managed hook.")
             print(f"CONFLICT preserved (changed after installation): {rel}")
         else:
             print(f"RESTORE: {rel}")
@@ -344,6 +275,13 @@ def main():
     parser.add_argument("--config-dir", type=Path, default=Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"))
     parser.add_argument("--apply", action="store_true", help="Apply after preview; no network calls.")
     parser.add_argument("--keep-models", action="store_true", help="Preserve model, effort and subagent defaults (custom providers).")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sync-dotnet", action="store_true",
+                      help="Sync .NET skills, rules and agents in selected projects. Preview by default.")
+    mode.add_argument("--enable-dotnet-auto", action="store_true",
+                      help="Sync now and install a daily async Claude SessionStart refresh from the public main branch.")
+    mode.add_argument("--disable-dotnet-auto", action="store_true",
+                      help="Remove only the managed SessionStart refresh and mark the runner disabled.")
     parser.add_argument("--readiness-only", action="store_true",
                         help="Install only the .NET release review, its references, offline check and read-only reviewer.")
     parser.add_argument("--harden", action="store_true", help="Narrow exact whole-home Read allow and add targeted credential denies.")
@@ -364,6 +302,46 @@ def main():
     if (root == ROOT or root.is_relative_to(ROOT) or ROOT.is_relative_to(root)
             or any((parent / ".git").exists() for parent in (root, *root.parents))):
         parser.error("Use a personal Claude config directory outside Git checkouts (backups may contain credentials).")
+    if args.enable_dotnet_auto or args.disable_dotnet_auto:
+        if (args.harden or args.keep_models or args.mcp_timeout_ms is not None or args.readiness_only
+                or args.project or args.rollback or args.enable_dotnet_auto != bool(args.projects_root)):
+            parser.error("Use --enable-dotnet-auto with --projects-root, or --disable-dotnet-auto alone.")
+        from dotnet_auto import FOLDER, configure, discover
+        from dotnet_sync import synchronize
+        roots = []
+        for path in args.projects_root:
+            raw = path.expanduser()
+            folder = raw.resolve()
+            if linklike(raw) or not folder.is_dir() or folder.parent == folder or folder.is_relative_to(root):
+                parser.error("Use an existing, unlinked workspace folder outside the config directory.")
+            if folder not in roots:
+                roots.append(folder)
+        targets = discover(roots, {ROOT, root})
+        changes = configure(root, ROOT, roots, args.enable_dotnet_auto)
+        print("APPLY" if args.apply else "PREVIEW (no writes)")
+        print("Enable daily SessionStart refresh from public main" if args.enable_dotnet_auto
+              else "Disable managed SessionStart refresh")
+        for rel in changes:
+            print(f"UPDATE global {rel}")
+        status = 0
+        if args.enable_dotnet_auto and get(root, FOLDER + "/releases.json") is not None:
+            print("Already enrolled. Keep newer managed files until the next validated refresh.")
+        elif args.enable_dotnet_auto:
+            status = synchronize(DOTNET, root, targets, args.apply, None)
+            if status == 2:
+                print("Resolve project errors before enabling the hook.", file=sys.stderr)
+                return status
+        if args.apply:
+            backup_and_apply(root, changes)
+        return status
+    if args.sync_dotnet:
+        if (args.harden or args.keep_models or args.mcp_timeout_ms is not None
+                or args.readiness_only or not (args.project or args.projects_root)):
+            parser.error("--sync-dotnet requires --project or --projects-root and no profile changes.")
+        if args.rollback and (len(args.project) != 1 or args.projects_root):
+            parser.error("Restore one --project per --sync-dotnet --rollback.")
+        from dotnet_sync import synchronize
+        return synchronize(DOTNET, root, project_paths(args), args.apply, args.rollback)
     if args.rollback:
         if args.project or args.projects_root or args.harden or args.deny_path or args.mcp_timeout_ms:
             parser.error("--rollback is a separate operation.")

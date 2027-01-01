@@ -2,18 +2,24 @@
 paths:
   - "**/Dockerfile"
   - "**/Dockerfile.*"
+  - "**/*.Dockerfile"
   - "**/compose*.yml"
   - "**/compose*.yaml"
+  - "**/docker-compose*.yml"
+  - "**/docker-compose*.yaml"
   - "**/.github/workflows/**"
+  - "**/azure-pipelines*.yml"
+  - "**/azure-pipelines*.yaml"
   - "**/deploy/**"
   - "**/*.tf"
   - "**/*.bicep"
   - "**/Jenkinsfile"
+  - "**/Jenkinsfile.*"
 ---
-# CI/CD and infrastructure rules
-- Infrastructure as code, immutable artifacts, pinned image/tool versions or digest policies, least-privilege identities.
-- Build/test/scan before deploy; separate staging and production; production changes require approval and defined rollback.
-- Containers: multi-stage build, non-root runtime where practicable, health endpoints, graceful shutdown, resource limits, no secrets in layers.
-- DB migrations should be expansion-compatible; backup, dry run and rollback plan before data changes; never run destructive SQL blindly.
-- Traces, metrics, structured logs, alerts, operational runbook and SLO are part of done for business-critical services.
-- Cloudflare Tunnel may avoid inbound public ports for self-hosted services; protect admin access with identity/VPN and avoid accidentally exposing DB/SSH.
+
+# Infrastructure and delivery
+
+- For pipeline or topology changes use `.claude/skills/delivery-infrastructure/SKILL.md`. Inspect the current trust boundaries, capacity, recovery objectives and cost before recommending more infrastructure.
+- Pin tools and images, minimize identity privileges and isolate untrusted builds from secrets. Use multi-stage images, non-root runtime where feasible, resource limits, health probes and graceful shutdown. Keep admin, SSH and database endpoints private behind appropriate access controls.
+- Test and scan once per artifact. Before promotion use `.claude/skills/production-readiness/SKILL.md` to match the exact revision and artifact to staging results. Reassess schema, configuration and flags. No deployment without explicit approval.
+- Rehearse expansion-compatible migrations, restoration and rollback. Record stop thresholds, actionable metrics, traces, logs, owner and recovery steps. Zero requests cannot prove a safe rollout.

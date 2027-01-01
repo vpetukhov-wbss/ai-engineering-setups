@@ -1,12 +1,23 @@
 ---
 paths:
-  - "tests/**"
+  - "**/tests/**"
+  - "**/Tests/**"
+  - "**/*.Tests/**"
+  - "**/*.UnitTests/**"
+  - "**/*.IntegrationTests/**"
+  - "**/*.ContractTests/**"
+  - "**/*.FunctionalTests/**"
+  - "**/*.Specs/**"
   - "**/*Tests.cs"
-  - "**/*Test.cs"
+  - "**/*.Test.cs"
+  - "**/*_Test.cs"
+  - "**/*Spec.cs"
+  - "**/*Specs.cs"
 ---
-# Testing rules
-- Test business behavior and invariants, including edge, failure, concurrency, cancellation, tenancy and authorization.
-- Real external dependencies with disposable containers when valuable; never point test suites at production resources.
-- Unit tests quick and deterministic; integration tests isolate mutable state and data; avoid global mutable environment variables when parallelizing.
-- No brittle sleeps; use synchronization/Eventually patterns with bounded timeouts for async processing.
-- Test fixtures are explicit and readable; don't mock EF LINQ queries where actual relational translation is the risk.
+
+# Test behavior and failure modes
+
+- For suite design or a risky change use `.claude/skills/test-strategy/SKILL.md`. Tie each business rule to a fixture, action, result and forbidden effects. Include boundaries, authorization, other tenants and relevant cancellation or replay cases.
+- Use deterministic unit tests for pure rules. For relational translation, constraints and competing writers use the production database engine in disposable isolation. Mocked LINQ cannot prove provider behavior. Never use live production resources.
+- Isolate data and external effects per test. Avoid shared mutable process settings in parallel suites. Use barriers, controlled clocks and bounded waits instead of sleep-based assertions.
+- Verify discovery and execution of the intended tests. Report commands, passed, failed, skipped and unverified cases. A zero exit code with no matching tests leaves the risk open.

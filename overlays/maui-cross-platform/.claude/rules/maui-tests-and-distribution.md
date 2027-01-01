@@ -5,13 +5,12 @@ paths:
   - "**/*.targets"
   - "**/.github/workflows/**"
   - "**/azure-pipelines*.yml"
+  - "**/azure-pipelines*.yaml"
 ---
 
-# maui-tests-and-distribution
+# MAUI build and release checks
 
-- Inspect project target TFMs, installed SDKs and workloads before proposing build CLI commands.
-- Pure unit tests can run on general .NET runners; Android needs Android SDK/JDK, iOS/Mac Catalyst need macOS/Xcode, and Windows WinUI builds need Windows tooling.
-- Do not check in `.p12`, `.mobileprovision`, `.keystore`, store-service credentials or public signed artifacts with confidential data.
-- Distinguish signed Release package from `dotnet build` and from `dotnet publish`. Never claim store release without proof.
-- PR jobs must never access production signing secrets; protected jobs and approval gates perform signing and upload.
-- Test upgrade, logout/local data, push/deep links, permission denial, offline, background and accessibility on target OS.
+- Confirm this change affects a MAUI target or runner first. For build failures consult `.claude/skills/maui-toolchain-check/SKILL.md` with the actual TFMs, SDK, workloads and host. Check Android SDK/JDK, Apple Mac/Xcode or Windows SDK/WinUI as applicable.
+- Keep untrusted PR jobs isolated from signing identities, service credentials and upload permissions. Use protected jobs with explicit approval. Keep private keys, profiles, keystores and sensitive artifacts out of source and logs.
+- For device coverage use `.claude/skills/maui-device-test/SKILL.md`. Separate pure .NET tests, platform builds, signed packages, installation, upgrades and store acceptance. Record the actual artifact and OS for each result.
+- Exercise logout and local data, offline reconciliation, push, deep links, denied permissions, background transitions and accessibility. An unavailable target stays unverified.

@@ -4,12 +4,12 @@ paths:
   - "**/Platforms/MacCatalyst/**"
   - "**/Info.plist"
   - "**/Entitlements.plist"
+  - "**/PrivacyInfo.xcprivacy"
 ---
 
-# maui-apple-platform
+# Apple platform integration
 
-- iOS/iPadOS and Mac Catalyst require a compatible macOS/Xcode build and provisioning for release; inspect target workload.
-- Keep App ID/bundle ID, entitlements, universal/deep links, APNs, privacy declarations and permission strings aligned.
-- iOS background execution is constrained by the OS; do not simulate indefinite background workers as supported functionality.
-- Mac Catalyst desktop behavior requires mouse/keyboard/windowing/file-selection tests; never assume all iOS APIs work identically.
-- Certificates and profiles are secret operational assets. Store releases and direct Mac notarization require explicit approval.
+- Confirm the iOS, iPadOS or Mac Catalyst target and compatible Mac, Xcode and workload. Match the bundle ID, entitlements, signing capability and provisioning profile without opening credential files.
+- Trace each capability to its usage text, privacy declarations and actual behavior. Test permission refusal, APNs routing and authorized universal links after both cold launch and resume. Persist pending work before suspension and recover from interrupted background execution.
+- Check keyboard, pointer, windows and file selection separately on Mac Catalyst. For iOS or iPadOS delivery consult `.claude/skills/maui-ios-release/SKILL.md`. For Catalyst delivery consult `.claude/skills/maui-desktop-release/SKILL.md`.
+- Treat signing and provisioning material as protected assets. Require explicit human approval for uploads, publication and notarization.
