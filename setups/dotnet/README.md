@@ -14,7 +14,32 @@ A project-agnostic, original synthesis of public engineering guidance from Milan
 
 The [17 entry points](.claude/skills) each give a workflow, decision criteria, worked example, verification and output. Read only the technical section needed for the active task. For example, start with `/efcore-data` for a competing write and use the stock reservation example in [Data operations](knowledge/DATA_OPERATIONS.md#stock-reservation). For an authorization test use the [access matrix](knowledge/VERIFICATION_PRACTICES.md#authorization-matrix). For an offline account switch use [Account changes](knowledge/APPLICATION_DECISIONS.md#account-changes).
 
-For existing projects use the [bulk skill update](../../docs/GLOBAL_CLAUDE_PROFILE.md#refresh-dotnet-skills). Run `python3 scripts/validate-setup.py --skills-only` from the project to verify the installed .NET pack. The full validator also expects local settings, project instructions, agents and rules. [Evaluation prompts and scoring key](../../tests/dotnet-scenarios.md) stay in the setup repository.
+For existing projects use the [bulk skill update](../../docs/GLOBAL_CLAUDE_PROFILE.md#refresh-dotnet-skills). Run `python3 scripts/validate-setup.py --pack-only` from the project to verify the installed .NET pack. The full validator also expects local settings, project instructions, agents and rules. [Evaluation prompts and scoring key](../../tests/dotnet-scenarios.md) stay in the setup repository.
+
+## Agent routing
+
+Delegate a focused question only when independent evidence or specialist context justifies a separate session. Supply scope, revision, constraints and relevant evidence. Retain integration and verification in the main session. Each agent preloads one workflow. No broad Skill or delegation tool is added. An agent's narrower permission boundary always applies. Pass diffs and command output to read-only reviewers.
+
+| Agent | Primary workflow | Tools |
+| --- | --- | --- |
+| `blazor-ui-engineer` | `/blazor-ui` | Scoped implementation |
+| `code-reviewer` | `/code-review` | Read only |
+| `devops-sre` | `/production-readiness` | Read only |
+| `dotnet-implementer` | `/dotnet-feature` | Scoped implementation |
+| `maui-engineer` | `/maui-mobile` | Scoped implementation |
+| `performance-investigator` | `/performance-review` | Read only |
+| `product-analyst` | `/requirements-to-solution` | Read only |
+| `qa-automation` | `/test-strategy` | Scoped implementation |
+| `security-auditor` | `/security-review` | Read only |
+| `solution-architect` | `/architecture-decision` | Read only |
+| `maui-desktop-engineer` | `/maui-desktop-release` | Scoped implementation |
+| `maui-mobile-architect` | `/maui-app-architecture` | Read only |
+| `maui-platform-android` | `/maui-android-release` | Scoped implementation |
+| `maui-platform-apple` | `/maui-ios-release` | Scoped implementation |
+| `maui-release-engineer` | `/production-readiness` | Read only |
+| `maui-ui-qa` | `/maui-ui-quality` | Read only |
+
+The last six roles require the MAUI overlay. Sonnet is the explicit default for these agents. Review live model selection in `/tasks`. Read-only roles have Read, Grep and Glob. Implementation roles also have Edit, Write and Bash for assigned changes and approved checks. A task assignment does not authorize publication, infrastructure changes or credential access. For cross-project updates see [automatic setup](../../docs/GLOBAL_CLAUDE_PROFILE.md#automatic-net-updates).
 
 ## What lives where?
 - `CLAUDE.md`: always-on compact operating contract, not a textbook.

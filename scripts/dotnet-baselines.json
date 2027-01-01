@@ -1,65 +1,201 @@
 {
+  ".claude/agents/blazor-ui-engineer.md": [
+    "affd9beebaecb1f199a91652b65c46fc10da66357b836abdc2e1c0d7e92165af"
+  ],
+  ".claude/agents/code-reviewer.md": [
+    "0286991928e5d91a34b6f69261bc0543721ca8a43799d706d7edb6d7dcd91f8e"
+  ],
+  ".claude/agents/devops-sre.md": [
+    "7e753c73610e01c530eb845fa35936e31554b72a32cb3bcbb73ce4eece25e28b",
+    "728a882090d42e236f4d142cbd6c32f95fc5efac519829dbf56abec475243c20"
+  ],
+  ".claude/agents/dotnet-implementer.md": [
+    "9062a48f63645b7ffff582b810a7153170e9a79de5360566e6977e65a4fd6c28"
+  ],
+  ".claude/agents/maui-desktop-engineer.md": [
+    "2541e1d289661ff1431b24e64c210a96fca281a1972eaab5ae0e6a52352d89eb"
+  ],
+  ".claude/agents/maui-engineer.md": [
+    "0ac9d03ebc2cb5e658fd15f2743e2b5768af1270f5fb6a115daed0fad8566f4d"
+  ],
+  ".claude/agents/maui-mobile-architect.md": [
+    "22f19aff6ec8ac951eb381f3c06308ea27ebff7de1fc2d3f0edc69c9ba5bf889"
+  ],
+  ".claude/agents/maui-platform-android.md": [
+    "29be83fd2489f4b6a9d00af2b9aa7049cc75b6ef0001c528ffd21508c5573b39"
+  ],
+  ".claude/agents/maui-platform-apple.md": [
+    "e8b752339ed8ec20c79a9a1142f700c4fea761386833d14988c7862d3ff7c3cc"
+  ],
+  ".claude/agents/maui-release-engineer.md": [
+    "c1911cb0e2b30d82b4e85713cab351a603a9d0b252128690d44f62b8889d0b90"
+  ],
+  ".claude/agents/maui-ui-qa.md": [
+    "cb3c7e397b0b4e278c570118ff35195eacabc99f09cae6b3d8f18a2f18e6622c"
+  ],
+  ".claude/agents/performance-investigator.md": [
+    "28027ceaa6448a1f9fe2ba2883f8bf25a783dcaf20b26d4f5fb66a56d22ecc73"
+  ],
+  ".claude/agents/product-analyst.md": [
+    "d780b492150c2b5bebed3287d7125e9524ae9bdc4fddd3a0bc40a99b7d8bcfc4"
+  ],
+  ".claude/agents/qa-automation.md": [
+    "a137756c6c299c4f6c009a301c5ee4b9226a2c5c208898b762639b5d12d25edb"
+  ],
+  ".claude/agents/security-auditor.md": [
+    "e4f52099ea6059919b181d9565ff65ec7175922cd693d04df7e90c1a6a6d4162"
+  ],
+  ".claude/agents/solution-architect.md": [
+    "784dd2d596b34d14cdba7d12264c3b596f5f0ddd580cca810a36f721ee9f4962"
+  ],
+  ".claude/rules/dotnet-async-concurrency.md": [
+    "0c164f57f0c7e306c8090cb4805243a3f6cc87e4ea867051ffe7e49c5bda375e"
+  ],
+  ".claude/rules/dotnet-csharp.md": [
+    "db04f39703d5e5b3fdb5680899516c907c5c543cb0288ce6ce4b2356a47cf154"
+  ],
+  ".claude/rules/dotnet-distributed-locking.md": [
+    "396c19bf5480fa383572bd1ef1fe671d831da783d8a51c72e9c7f1ea05b43734"
+  ],
+  ".claude/rules/infrastructure.md": [
+    "9bfbed364317954c18667efc76a63f6f36d75c124fefb5e208df54e8d520dd3d"
+  ],
+  ".claude/rules/maui-android-platform.md": [
+    "ad0a1f171d5bb24902c2dd4b9fbbfe43a064f00e444cea674883022c9397f5b6"
+  ],
+  ".claude/rules/maui-apple-platform.md": [
+    "5d91490660e1d1f8fcbc87823740e40efa93def5e4985448d4967205f59bf0d3"
+  ],
+  ".claude/rules/maui-desktop-platform.md": [
+    "85f07e3fc258083fbb66756d2926c4c7c38b2946b12dca0b7cc4f01e62f7d701"
+  ],
+  ".claude/rules/maui-hybrid-ui.md": [
+    "d98487d1346edcfddc98b9521ed803452efdcb88a84e6cb757710010a8410305"
+  ],
+  ".claude/rules/maui-tests-and-distribution.md": [
+    "15531dc755ba97bba85a0410a133677abd4e628c544e84da5d4aac2bcf848eb5"
+  ],
+  ".claude/rules/maui-xaml-mvvm.md": [
+    "3daa2835000d4bc6b97b2a8930ebcd623eeae62c65de2e6cf3eb0d4e13d10dfb"
+  ],
+  ".claude/rules/maui.md": [
+    "b6649e6971945c9ef92c2a5eb97d4dbfec017c6e873b22130a18b881c24a6dfd"
+  ],
+  ".claude/rules/razor-blazor.md": [
+    "97ef8ab5bdbecafc951108599746a69f0d4405a5223ba4847879ed953069bfb9"
+  ],
+  ".claude/rules/tests.md": [
+    "9c813df4a301289b7b65eabb04b1f74aecc413125998a918969614e1d92d3adf"
+  ],
   ".claude/skills/api-contracts/SKILL.md": [
-    "8eaecfaedf6dcd6fe5524be20ecd7335bc79ca5e22eba7a94d1b6c60c7f0cdca"
+    "8eaecfaedf6dcd6fe5524be20ecd7335bc79ca5e22eba7a94d1b6c60c7f0cdca",
+    "0d44e56fc4ec085316d7318ad81b7adb8069e93ed8497aace299eefc2c75e55c"
   ],
   ".claude/skills/architecture-decision/SKILL.md": [
-    "140bb247a66896aa75fd56cc5a66a9ba77e66ab47f73bc0642a81deb30b00c83"
+    "140bb247a66896aa75fd56cc5a66a9ba77e66ab47f73bc0642a81deb30b00c83",
+    "70e75859c32bfd739055f247a3c67598ac6cc32efa68883c3c42cd82652d2522"
   ],
   ".claude/skills/async-concurrency-review/SKILL.md": [
-    "cd646eb3859767efc2e53b02d4625a9ad378a7272bd3d6f1c2d98bdea94fde7b"
+    "cd646eb3859767efc2e53b02d4625a9ad378a7272bd3d6f1c2d98bdea94fde7b",
+    "3c2f304b6fa4aa916108086465b6225f90e6e37c4f08713e2beb6a39b25eb2f4"
   ],
   ".claude/skills/blazor-ui/SKILL.md": [
-    "b6ddc942861497d7d9ae8b4ae49709d69054703422e63b0e758f2e5d9ab88d29"
+    "b6ddc942861497d7d9ae8b4ae49709d69054703422e63b0e758f2e5d9ab88d29",
+    "3e5f09a3887c6adab4f91ffe1804b7db056e9cbf9b3eafa9bbe5975499d4329b"
   ],
   ".claude/skills/code-review/SKILL.md": [
-    "9a844d4d5c1741052656e8af8700050699f25fa012aec1f0c888289b1fc6add6"
+    "9a844d4d5c1741052656e8af8700050699f25fa012aec1f0c888289b1fc6add6",
+    "e987d7858588dbe92348541a9b3ba08b8871ac3333c849846234b8fa589551d7"
   ],
   ".claude/skills/debug-incident/SKILL.md": [
-    "10733b6f0cbc10bbca848ae908ebaead634f1c7f25e4fc3d501fdb71f27402fc"
+    "10733b6f0cbc10bbca848ae908ebaead634f1c7f25e4fc3d501fdb71f27402fc",
+    "610e2bea4618d9b71361e168ba7850ef6ad7967c934df584009b540b71e311b4"
   ],
   ".claude/skills/delivery-infrastructure/SKILL.md": [
     "92ed870dc5bb4581a6291b164d6e4ebcf69a1b448cb519e2dc6eccbaa9c3767c",
-    "452f35234bcbaa09c548e2075b43654ca415f0e461dec4ed582ae568480713fc"
+    "452f35234bcbaa09c548e2075b43654ca415f0e461dec4ed582ae568480713fc",
+    "dda10810119bd5d96dad873aff98c40ea63cbb520dd8c126da2646662471611f"
   ],
   ".claude/skills/distributed-lock-review/SKILL.md": [
-    "1ca73ea88cfd5f9c9b9e7a035a2328635ac90f1c17dce91241a23a6f33341bb1"
+    "1ca73ea88cfd5f9c9b9e7a035a2328635ac90f1c17dce91241a23a6f33341bb1",
+    "ec58363c0080ac6c911602ef6128691519c3df3649ccbda19aba770f4d91b07f"
   ],
   ".claude/skills/dotnet-feature/SKILL.md": [
-    "6cca146b52c915da6034d023eb9da671d2220b6817ece8b7777d81de917a49d4"
+    "6cca146b52c915da6034d023eb9da671d2220b6817ece8b7777d81de917a49d4",
+    "4846b2f2636fc5f05a4aaec7e56d24fd6a53b34b41b1fe4c24a773b23b32d409"
   ],
   ".claude/skills/efcore-data/SKILL.md": [
-    "e09606fe2f91d4f8fbb973a0b9cd1aa6d2bcb0f3a5d091c549ad413068571c96"
+    "e09606fe2f91d4f8fbb973a0b9cd1aa6d2bcb0f3a5d091c549ad413068571c96",
+    "59517dfbc89129906fd4c43f3cc64e95c53a80a7c35451da37b1421e91ae5e60"
+  ],
+  ".claude/skills/maui-android-release/SKILL.md": [
+    "e7e2e41f65d3032b6c72c5ceb735bef840e86693a568ad449821db5876f295be"
+  ],
+  ".claude/skills/maui-app-architecture/SKILL.md": [
+    "1c346294cfacccf915a8fef951b432392b49231ee2923c8fc86be15d117d4f78"
+  ],
+  ".claude/skills/maui-blazor-hybrid/SKILL.md": [
+    "784b399771fa2f1f114220dab53fabc64e5d8360a10074fc82258e7fdcca5965"
+  ],
+  ".claude/skills/maui-desktop-release/SKILL.md": [
+    "9466ab38037a2912b6b1531902a5ce85caeae98c946d1e3ef13c6685ae65ea61"
+  ],
+  ".claude/skills/maui-device-test/SKILL.md": [
+    "2fae27522f2f2de5bc44cdea36f766d53c219304b18533bbf11a3c0b990cb9b9"
+  ],
+  ".claude/skills/maui-feature/SKILL.md": [
+    "ad2aa7dd65101b3467c313ec14b2b866639fa7111ea57f23739b358792e14d04"
+  ],
+  ".claude/skills/maui-ios-release/SKILL.md": [
+    "2e5a4d14c7763425455a23a6de711733f3b046277c2a8c56ffa51bbc7a33b931"
   ],
   ".claude/skills/maui-mobile/SKILL.md": [
-    "3dab1e3081540802a72e9dd55fd44925da958f6898f6829f7de45b5ea5dce318"
+    "3dab1e3081540802a72e9dd55fd44925da958f6898f6829f7de45b5ea5dce318",
+    "082fae717a0ae8fc272578cb1c752a3e980cb260acce113676aad8df676d4f2c"
+  ],
+  ".claude/skills/maui-offline-sync/SKILL.md": [
+    "23f165c972399cec864ec4f656980e98c95b979431dd42f2b46b932b450b9346"
+  ],
+  ".claude/skills/maui-toolchain-check/SKILL.md": [
+    "f5b9adae862100d78ae299e8d9e84d3746a3c0083f022a2562a9a4c5c197f41e"
+  ],
+  ".claude/skills/maui-ui-quality/SKILL.md": [
+    "bcdea443cad4900882ff844a8411aa32a4af3219c91f2d0e4c97f09a3c66fdee"
   ],
   ".claude/skills/performance-review/SKILL.md": [
-    "aad2ad10ba6cd181d25620032b7c21ba983c74ecfe0ce1199eeccaa7114dc4ae"
+    "aad2ad10ba6cd181d25620032b7c21ba983c74ecfe0ce1199eeccaa7114dc4ae",
+    "d682fd6523805933f496cd619f16a360317d35c8da5688f76809199686eaa4e8"
   ],
   ".claude/skills/production-readiness/SKILL.md": [
     "ad4efcf1debcdb01f5dc554f5153a8a0be7bae920fd610c2302fc8adb06fa122",
-    "74ba1027a6a9a08b2e183856a5dd1fdac93a3ce662f182a40da7e4a961091aef"
+    "74ba1027a6a9a08b2e183856a5dd1fdac93a3ce662f182a40da7e4a961091aef",
+    "be4e8fbdbf55503df64bc081e284f2242d452299e40ec3df0a35b87112a5a3f6"
   ],
   ".claude/skills/production-readiness/check_candidate.py": [
     "372e6b22a8fdaf9713d3d0eef5d09d6aa1c720d2f0fb4ea304197f42a95c7244"
   ],
   ".claude/skills/requirements-to-solution/SKILL.md": [
-    "e4b037b4d6f29a2ca28e26a79051e6a4f5b2a4c8c520762eec75d9199060f66e"
+    "e4b037b4d6f29a2ca28e26a79051e6a4f5b2a4c8c520762eec75d9199060f66e",
+    "d1ecd49818770b64a397e0ada0bd5b3a8c99dadcd22a6405d8bc775e15710fb4"
   ],
   ".claude/skills/security-review/SKILL.md": [
-    "371bd4c3649b3fbfdfbab4e78ba4b3c98caa474d42b537cb9529e5d65aa92029"
+    "371bd4c3649b3fbfdfbab4e78ba4b3c98caa474d42b537cb9529e5d65aa92029",
+    "918cff8bec3199c9bb844d345b06a8a13cf649661c869ee39c9e15439e57ee18"
   ],
   ".claude/skills/simplify-design/SKILL.md": [
-    "02410476a3240d7b9808436d59a19b48ed5460ce9f6859d2f565ea45cf4cec6b"
+    "02410476a3240d7b9808436d59a19b48ed5460ce9f6859d2f565ea45cf4cec6b",
+    "d9886507ad09de2797f8c609b35277813db6a7e083cc8bce47188458f9ace63b"
   ],
   ".claude/skills/test-strategy/SKILL.md": [
-    "8723a7511fdb98cc5a16190d71a9e0e8ff2675ec6c12dfd9ec31cd2cba74c571"
+    "8723a7511fdb98cc5a16190d71a9e0e8ff2675ec6c12dfd9ec31cd2cba74c571",
+    "ceea4ad56a9b7147b035027e330e81ca3f56c8a49ef85179d2b8cea58cb84a7f"
   ],
   "knowledge/DISTRIBUTED_LOCKING.md": [
     "d55a93b3c293f1db84498ee5646650d39c23f6969c9ee553b1cc33766873e4d7"
   ],
   "scripts/validate-setup.py": [
-    "07ce2bc6068affd8a10ee6af81f3d84043dd550d2c4e8d86ec08c3247b1b3cd0"
+    "07ce2bc6068affd8a10ee6af81f3d84043dd550d2c4e8d86ec08c3247b1b3cd0",
+    "b7843961ca037c7859c7242be372887e59e193894a25b1696fb08e2de54a79b4"
   ],
   "templates/RELEASE_CHECKLIST.md": [
     "fe9a88a14c13988b8e835f318be79bffa84c072a4bc229e3f249b54ae5f9fd04",

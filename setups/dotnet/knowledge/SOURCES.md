@@ -92,6 +92,10 @@
 - [Verification practices](VERIFICATION_PRACTICES.md#further-reading) covers Git comparisons, authorization, concurrency tests and recovery.
 - [Claude Code supporting files](https://code.claude.com/docs/en/skills#add-supporting-files) and [Anthropic evaluation guidance](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#build-evaluations-first) inform the on-demand references and paired scenarios.
 
+## Agent routing and scoped updates (2027-01-01)
+
+- Claude Code [agent tools, model precedence and skill preloading](https://code.claude.com/docs/en/sub-agents), [path-specific rules](https://code.claude.com/docs/en/memory#path-specific-rules) and [SessionStart and async hooks](https://code.claude.com/docs/en/hooks). Verify support in the installed client.
+
 ## Reading policy and update protocol
 - Cite ID/URL when explaining substantive author-specific design choice. Do not invent personal views for the authors or claim a paid course was consumed.
 - When revising framework guidance, open the docs **for the project's pinned version** rather than mechanically following current .NET SDK.

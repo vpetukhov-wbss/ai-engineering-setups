@@ -1,4 +1,4 @@
-"""Opt-in sync of project-local .NET skills. No settings, Git or network operations."""
+"""Opt-in sync of project-local .NET skills, rules and agents. No settings, Git or network operations."""
 from __future__ import annotations
 
 import os
@@ -19,35 +19,65 @@ def fingerprint(data):
     return sha(data.replace(b"\r\n", b"\n"))
 
 
+AGENTS = ".claude/agents/"
+RULES = ".claude/rules/"
+MAUI = "overlays/maui-cross-platform"
+DOTNET = "setups/dotnet"
+
+
 def dependencies(entry, data):
+    text = data.decode("utf-8-sig")
     refs = {entry.rsplit("/", 1)[0] + "/" + ref if ref.startswith("references/") else ref
-            for ref in REF.findall(data.decode("utf-8"))}
+            for ref in REF.findall(text)}
     if entry == ENTRY + "production-readiness/SKILL.md":
         refs.add(ENTRY + "production-readiness/check_candidate.py")
+    if entry.startswith((AGENTS, RULES)):
+        refs.update(re.findall(r"`(\.claude/(?:skills/[a-z0-9-]+/SKILL|rules/[a-z0-9-]+)\.md)`", text))
+        if entry.startswith(AGENTS):
+            primary = re.search(r"^skills:\s*\n  - ([a-z0-9-]+)\s*$", text, re.M)
+            if not primary:
+                raise ValueError(f"No primary skill: {entry}")
+            refs.add(ENTRY + primary[1] + "/SKILL.md")
     return refs
 
 
-def pack(base: Path):
-    paths = {"scripts/validate-setup.py"}
-    for skill in sorted((base / ENTRY).glob("*/SKILL.md")):
-        entry = skill.relative_to(base).as_posix()
-        paths.add(entry)
-        paths.update(dependencies(entry, get(base, entry)))
-    payload = {}
-    for rel in sorted(paths, key=lambda p: (p.endswith("/SKILL.md"), p)):
-        payload[rel] = get(base, rel)
-        if not payload[rel]:
-            raise ValueError(f"Missing .NET asset: {rel}")
-    return payload
+def source_files(base):
+    """Map each managed project path to its trusted preset or MAUI overlay path."""
+    root = base.parents[1]
+    paths = {"scripts/validate-setup.py": DOTNET + "/scripts/validate-setup.py"}
+    for prefix in (DOTNET, MAUI):
+        layer = root / prefix
+        for pattern in (ENTRY + "*/SKILL.md", AGENTS + "*.md", RULES + "*.md"):
+            for path in sorted(layer.glob(pattern)):
+                name = path.relative_to(layer).as_posix()
+                paths[name] = prefix + "/" + name
+                for ref in dependencies(name, get(layer, name)):
+                    if ref.startswith(RULES) or ref.endswith("/SKILL.md"):
+                        continue
+                    owner = prefix if (layer / ref).is_file() else DOTNET
+                    paths[ref] = owner + "/" + ref
+    return paths
 
 
-def plan(target, assets, previous, baselines):
+def pack(base):
+    sources = source_files(base)
+    assets = {name: get(base.parents[1], rel) for name, rel in sources.items()}
+    mobile = {name for name, rel in sources.items() if rel.startswith(MAUI + "/")}
+    for name, data in assets.items():
+        if not data:
+            raise ValueError(f"Missing .NET asset: {name}")
+        if name.startswith((AGENTS, RULES)) or name.endswith("/SKILL.md"):
+            available = assets.keys() if name in mobile else assets.keys() - mobile
+            if dependencies(name, data) - available:
+                raise ValueError(f"Unresolved .NET pack dependency: {name}")
+    return assets, mobile
+
+
+def plan(target, assets, previous, baselines, mobile):
     managed = previous.get("assets", {})
     if not isinstance(managed, dict):
         raise ValueError("Invalid project manifest.")
     changes, conflicts, tracked = {}, set(), dict(managed)
-    entries = [name for name in assets if name.endswith("/SKILL.md")]
-    snapshot = {name: get(target, name) for name in entries}
 
     def known(name, data):
         if data is None:
@@ -55,28 +85,49 @@ def plan(target, assets, previous, baselines):
         expected = [managed[name]] if name in managed else baselines.get(name, [])
         return fingerprint(data) in expected or fingerprint(data) == fingerprint(assets[name])
 
-    # Avoid probing unrelated paths in other stacks, including linked directories.
-    if sum(known(name, data) for name, data in snapshot.items()) < 2 or not get(target, "knowledge/DOTNET_CSHARP.md"):
+    core = assets.keys() - mobile
+    snapshot = {name: get(target, name) for name in core if name.endswith("/SKILL.md")}
+    if (sum(known(name, data) for name, data in snapshot.items()) < 2
+            or not get(target, "knowledge/DOTNET_CSHARP.md")):
         print("SKIP: no recognized .NET preset. Use a preset for a new project.")
         return None
-    # Process resources first so a conflict can defer just the dependent skills.
-    for name, new in assets.items():
-        old = snapshot[name] if name in snapshot else get(target, name)
-        if ((old is not None and not known(name, old)) or (old is None and name in managed)):
+    # The base pack includes maui-mobile. Only the overlay adds the platform skills.
+    has_maui = (
+        get(target, "knowledge/MAUI_CROSS_PLATFORM.md") is not None
+        and any(known(name, get(target, name)) for name in mobile if name.endswith("/SKILL.md")))
+    names = assets.keys() if has_maui else core
+    print("Profile: " + ("dotnet-maui" if has_maui else "dotnet"))
+    for name in sorted(names):
+        if name not in snapshot:
+            snapshot[name] = get(target, name)
+        old = snapshot[name]
+        if (old is not None and not known(name, old)) or (old is None and name in managed):
             conflicts.add(name)
-            continue
-        if name in snapshot and dependencies(name, new) & conflicts:
+    for name in sorted(conflicts):
+        print(f"CONFLICT preserved (custom or removed): {name}")
+
+    # A missing guide can block a skill, then its agent and rule, independent of file order.
+    requirements = {n: dependencies(n, assets[n]) for n in names
+                    if n.startswith((AGENTS, RULES)) or n.endswith("/SKILL.md")}
+    while True:
+        deferred = {n for n, deps in requirements.items() if n not in conflicts and deps & conflicts}
+        if not deferred:
+            break
+        for name in sorted(deferred):
             print(f"DEFER (dependency conflict): {name}")
-            continue
+        conflicts.update(deferred)
+
+    def order(name):
+        return (2 if name.startswith((AGENTS, RULES)) else 1 if name.endswith("/SKILL.md") else 0, name)
+
+    for name in sorted(names - conflicts, key=order):
+        old, new = snapshot[name], assets[name]
         if old is None or fingerprint(old) != fingerprint(new):
             if old and b"\r\n" in old and b"\n" not in old.replace(b"\r\n", b""):
                 new = new.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             changes[name] = (old, new)
+            print(f"{'NEW' if old is None else 'UPDATE'} {name}")
         tracked[name] = fingerprint(new)
-    for name in sorted(conflicts):
-        print(f"CONFLICT preserved (custom or removed): {name}")
-    for name, (old, _) in changes.items():
-        print(f"{'NEW' if old is None else 'UPDATE'} {name}")
     return changes, tracked, bool(conflicts)
 
 
@@ -130,21 +181,23 @@ def restore_plan(config, target, key, assets, backup):
     return changes
 
 
-def synchronize(base, config, targets, apply, rollback):
+def synchronize(base, config, targets, apply, rollback, history=None):
     print("APPLY .NET" if apply else "PREVIEW .NET (no writes)")
-    assets = pack(base)
+    assets, mobile = pack(base)
     baselines = read_object(BASELINES.read_bytes(), "known .NET releases")
+    for name, digests in (history or {}).items():
+        baselines.setdefault(name, []).extend(digests)
     status = 0
     for target in targets:
         try:
-            status = max(status, update_project(assets, baselines, config, target, apply, rollback))
+            status = max(status, update_project(assets, baselines, config, target, apply, rollback, mobile))
         except (ValueError, KeyError, OSError) as exc:
             print(f"ERROR: {target}: {exc}")
             status = 2
     return status
 
 
-def update_project(assets, baselines, config, target, apply, rollback):
+def update_project(assets, baselines, config, target, apply, rollback, mobile):
     status = 0
     print(f"Project: {target}")
     if config.is_relative_to(target) or target.is_relative_to(config):
@@ -158,7 +211,7 @@ def update_project(assets, baselines, config, target, apply, rollback):
         previous = read_object(old, "project manifest")
         if old is not None and (previous.get("version") != 1 or previous.get("project") != str(target)):
             raise ValueError("Invalid manifest or wrong project.")
-        result = plan(target, assets, previous, baselines)
+        result = plan(target, assets, previous, baselines, mobile)
         if result is None:
             return 0
         changes, tracked, conflict = result

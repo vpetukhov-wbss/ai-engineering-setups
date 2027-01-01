@@ -206,9 +206,13 @@ def rollback(root: Path, backup: Path, apply: bool):
     allowed = {"settings.json", STATE, *RULES}
     allowed.update(profile_assets())
     allowed.update(READINESS_ASSETS)
+    from dotnet_auto import MANAGED
+    allowed.update(MANAGED)
     records = manifest.get("files")
     if not isinstance(records, list) or not records:
         raise ValueError("Invalid rollback manifest.")
+    coupled = any(isinstance(item, dict) and isinstance(item.get("path"), str)
+                  and item["path"] in MANAGED for item in records)
     restore = []
     seen = set()
     for record in records:
@@ -225,6 +229,9 @@ def rollback(root: Path, backup: Path, apply: bool):
         if sha(present) == record["before"]:
             print(f"ALREADY RESTORED: {rel}")
         elif sha(present) != record["after"]:
+            if coupled:
+                raise ValueError(f"{rel} changed after installation. Restore cancelled. "
+                                 "Use --disable-dotnet-auto to remove the managed hook.")
             print(f"CONFLICT preserved (changed after installation): {rel}")
         else:
             print(f"RESTORE: {rel}")
@@ -268,8 +275,13 @@ def main():
     parser.add_argument("--config-dir", type=Path, default=Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"))
     parser.add_argument("--apply", action="store_true", help="Apply after preview; no network calls.")
     parser.add_argument("--keep-models", action="store_true", help="Preserve model, effort and subagent defaults (custom providers).")
-    parser.add_argument("--sync-dotnet", action="store_true",
-                        help="Only update recognized .NET skill packs in selected projects. Preview by default.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sync-dotnet", action="store_true",
+                      help="Sync .NET skills, rules and agents in selected projects. Preview by default.")
+    mode.add_argument("--enable-dotnet-auto", action="store_true",
+                      help="Sync now and install a daily async Claude SessionStart refresh from the public main branch.")
+    mode.add_argument("--disable-dotnet-auto", action="store_true",
+                      help="Remove only the managed SessionStart refresh and mark the runner disabled.")
     parser.add_argument("--readiness-only", action="store_true",
                         help="Install only the .NET release review, its references, offline check and read-only reviewer.")
     parser.add_argument("--harden", action="store_true", help="Narrow exact whole-home Read allow and add targeted credential denies.")
@@ -290,6 +302,38 @@ def main():
     if (root == ROOT or root.is_relative_to(ROOT) or ROOT.is_relative_to(root)
             or any((parent / ".git").exists() for parent in (root, *root.parents))):
         parser.error("Use a personal Claude config directory outside Git checkouts (backups may contain credentials).")
+    if args.enable_dotnet_auto or args.disable_dotnet_auto:
+        if (args.harden or args.keep_models or args.mcp_timeout_ms is not None or args.readiness_only
+                or args.project or args.rollback or args.enable_dotnet_auto != bool(args.projects_root)):
+            parser.error("Use --enable-dotnet-auto with --projects-root, or --disable-dotnet-auto alone.")
+        from dotnet_auto import FOLDER, configure, discover
+        from dotnet_sync import synchronize
+        roots = []
+        for path in args.projects_root:
+            raw = path.expanduser()
+            folder = raw.resolve()
+            if linklike(raw) or not folder.is_dir() or folder.parent == folder or folder.is_relative_to(root):
+                parser.error("Use an existing, unlinked workspace folder outside the config directory.")
+            if folder not in roots:
+                roots.append(folder)
+        targets = discover(roots, {ROOT, root})
+        changes = configure(root, ROOT, roots, args.enable_dotnet_auto)
+        print("APPLY" if args.apply else "PREVIEW (no writes)")
+        print("Enable daily SessionStart refresh from public main" if args.enable_dotnet_auto
+              else "Disable managed SessionStart refresh")
+        for rel in changes:
+            print(f"UPDATE global {rel}")
+        status = 0
+        if args.enable_dotnet_auto and get(root, FOLDER + "/releases.json") is not None:
+            print("Already enrolled. Keep newer managed files until the next validated refresh.")
+        elif args.enable_dotnet_auto:
+            status = synchronize(DOTNET, root, targets, args.apply, None)
+            if status == 2:
+                print("Resolve project errors before enabling the hook.", file=sys.stderr)
+                return status
+        if args.apply:
+            backup_and_apply(root, changes)
+        return status
     if args.sync_dotnet:
         if (args.harden or args.keep_models or args.mcp_timeout_ms is not None
                 or args.readiness_only or not (args.project or args.projects_root)):
