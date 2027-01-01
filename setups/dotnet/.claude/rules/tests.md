@@ -9,7 +9,8 @@ paths:
   - "**/*.FunctionalTests/**"
   - "**/*.Specs/**"
   - "**/*Tests.cs"
-  - "**/*Test.cs"
+  - "**/*.Test.cs"
+  - "**/*_Test.cs"
   - "**/*Spec.cs"
   - "**/*Specs.cs"
 ---

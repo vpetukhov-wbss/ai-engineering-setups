@@ -32,7 +32,8 @@ CASES = {
     "tests": (
         ("tests/App/CheckoutSpec.cs", "src/tests/Helpers.cs", "Tests/CheckoutFixture.cs",
          "src/Foo.Tests/CheckoutSpec.cs", "src/Foo.Tests/Fixture.cs",
-         "src/Shop.IntegrationTests/Orders.cs", "features/OrderTests.cs", "StockSpec.cs"),
+         "src/Shop.IntegrationTests/Orders.cs", "features/OrderTests.cs", "StockSpec.cs",
+         "features/Order.Test.cs", "src/Stock_Test.cs", "tests/CheckoutTest.cs"),
         ("src/Shop.Api/Orders.cs", "src/Latest.cs")),
     "razor-blazor": (
         ("src/Web/Checkout.razor", "src/Web/Checkout.razor.cs", "src/Web/Checkout.razor.css",
