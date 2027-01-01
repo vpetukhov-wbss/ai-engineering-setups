@@ -85,6 +85,13 @@
 - **CC06** — Hook lifecycle and security: https://code.claude.com/docs/en/hooks
 - **CC07** — Customization tips: https://support.claude.com/en/articles/14554000-claude-code-power-user-tips
 
+## Skill workflows and evaluation (2027-01-01)
+
+- [Application decisions](APPLICATION_DECISIONS.md#framework-references) covers commit outcomes, module boundaries, Blazor lifecycle and MAUI account changes.
+- [Data operations](DATA_OPERATIONS.md#references) covers EF Core, lease takeover, queue admission, consumer compatibility and measurement.
+- [Verification practices](VERIFICATION_PRACTICES.md#further-reading) covers Git comparisons, authorization, concurrency tests and recovery.
+- [Claude Code supporting files](https://code.claude.com/docs/en/skills#add-supporting-files) and [Anthropic evaluation guidance](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#build-evaluations-first) inform the on-demand references and paired scenarios.
+
 ## Reading policy and update protocol
 - Cite ID/URL when explaining substantive author-specific design choice. Do not invent personal views for the authors or claim a paid course was consumed.
 - When revising framework guidance, open the docs **for the project's pinned version** rather than mechanically following current .NET SDK.

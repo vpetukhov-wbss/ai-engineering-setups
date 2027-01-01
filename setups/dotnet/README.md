@@ -10,6 +10,12 @@ A project-agnostic, original synthesis of public engineering guidance from Milan
 5. After adopting, run `bash scripts/quality-gate.sh` and `python3 scripts/validate-setup.py`. Quality gate will skip non-existent solutions and tell you what was not checked.
 6. For global, cross-project reuse copy the *generic* content to `~/.claude/` deliberately; keep project-specific files inside each repo.
 
+## Skill workflows and upgrades
+
+The [17 entry points](.claude/skills) each give a workflow, decision criteria, worked example, verification and output. Read only the technical section needed for the active task. For example, start with `/efcore-data` for a competing write and use the stock reservation example in [Data operations](knowledge/DATA_OPERATIONS.md#stock-reservation). For an authorization test use the [access matrix](knowledge/VERIFICATION_PRACTICES.md#authorization-matrix). For an offline account switch use [Account changes](knowledge/APPLICATION_DECISIONS.md#account-changes).
+
+For existing projects use the [bulk skill update](../../docs/GLOBAL_CLAUDE_PROFILE.md#refresh-dotnet-skills). Run `python3 scripts/validate-setup.py --skills-only` from the project to verify the installed .NET pack. The full validator also expects local settings, project instructions, agents and rules. [Evaluation prompts and scoring key](../../tests/dotnet-scenarios.md) stay in the setup repository.
+
 ## What lives where?
 - `CLAUDE.md`: always-on compact operating contract, not a textbook.
 - `.claude/rules/`: path-scoped language and framework rules.

@@ -39,47 +39,28 @@ A shared lock on a resource key (`orders:{tenantId}:{orderId}`, `jobs:report`) c
 7. Release with `await using` and account for acquire/release failures; some releases after connection loss throw. Put worker-level error handling around the loop.
 8. Emit lock-wait, acquired, busy, lost, duration and conflict metrics without leaking tenant/resource IDs as unbounded labels.
 
-## Example: one work item at a time (illustrative)
+## Counterexample and repair
+
+A worker acquires a lock, reads Ready, sends the shipment and conditionally updates the row where its status is still Ready. A can pause after the carrier accepts the request. B takes over after the lease expires. A retry can return the same row to Ready. A status check alone would let A finalize a later attempt.
+
+For a concrete claim, send, reconcile and finalize sequence see **Lease takeover** in [Data operations](DATA_OPERATIONS.md#lease-takeover). Keep the provider operation ID stable while changing the generation on every takeover. The destination must check ownership when accepting the write.
+
+This C# fragment illustrates the **optional outer contention guard**. The project-specific dispatcher must implement the durable protocol above even when the lock provider reports success.
 
 ```csharp
-public async Task<DispatchResult> DispatchAsync(
-    Guid tenantId, Guid shipmentId, CancellationToken cancellationToken)
-{
-    var lockName = $"shipments:{tenantId:N}:{shipmentId:N}";
-    await using var handle = await lockProvider.TryAcquireLockAsync(
-        lockName, TimeSpan.Zero, cancellationToken);
+var lockName = $"shipments:{tenantId:N}:{operationId:N}";
+await using var handle = await lockProvider.TryAcquireLockAsync(
+    lockName, TimeSpan.Zero, stoppingToken);
 
-    if (handle is null)
-        return DispatchResult.Busy();
+if (handle is null)
+    return DispatchResult.Busy();
 
-    using var linked = CancellationTokenSource.CreateLinkedTokenSource(
-        cancellationToken, handle.HandleLostToken);
-
-    var shipment = await db.Shipments
-        .SingleAsync(s => s.TenantId == tenantId && s.Id == shipmentId, linked.Token);
-
-    if (shipment.Status != ShipmentStatus.Ready)
-        return DispatchResult.AlreadyHandled();
-
-    // Prefer a durable claim/idempotency record and an outbox message here.
-    // NEVER claim this lock alone guarantees that an external carrier
-    // will be invoked exactly once.
-    await dispatchService.DispatchIdempotentlyAsync(shipment, linked.Token);
-
-    var changed = await db.Shipments
-        .Where(s => s.Id == shipmentId && s.TenantId == tenantId
-            && s.Status == ShipmentStatus.Ready)
-        .ExecuteUpdateAsync(s => s
-            .SetProperty(x => x.Status, ShipmentStatus.Dispatched),
-            linked.Token);
-
-    return changed == 1
-        ? DispatchResult.Success()
-        : DispatchResult.ConcurrentChange();
-}
+using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+    stoppingToken, handle.HandleLostToken);
+return await dispatcher.ProcessDurableIntentAsync(tenantId, operationId, linked.Token);
 ```
 
-This snippet is **not a complete exactly-once solution**: failure between remote dispatch and DB update can repeat the carrier action. The service must persist a stable idempotency key and use a durable state machine/outbox or compensate safely. The example also assumes the database object is request-scoped and the target provider supports loss-token monitoring; verify the concrete APIs.
+Check provider support for loss notification. Cancellation is cooperative. A disconnected client or a failed release cannot prove the carrier rejected the operation. In tests, delay the response until after takeover and inspect the persisted generation, current receipt and carrier effects.
 
 ## Special cases
 

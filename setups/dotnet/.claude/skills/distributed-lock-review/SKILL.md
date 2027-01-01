@@ -1,12 +1,30 @@
 ---
 name: distributed-lock-review
-description: "Review and design cross-instance coordination, safe distributed locks, idempotent external actions and durable background jobs in .NET."
+description: "Review distributed locks, lease expiry, worker takeover and idempotent external effects."
 ---
-# Distributed lock and idempotency review
 
-1. Read `knowledge/DISTRIBUTED_LOCKING.md` plus repo conventions/ADRs and inspect current deployment/replica count and dependencies.
-2. State the actual invariant and failure mode. Decide whether an atomic state transition, unique index, optimistic concurrency, outbox, claim/lease, keyed partition or a distributed lock solves it most simply.
-3. Where a distributed lock is justified, specify Redis or PostgreSQL based on current infrastructure, lock scope/name, acquisition deadline, lease/loss behavior, downstream idempotency, fencing/conditional write, retry, monitoring and recovery.
-4. Provide a flow for crash after external side effect but before database update: how does the system recover without duplicate shipment/payment/order? Treat unknown remote outcome as unknown, not as success or failure.
-5. Propose negative tests with 2+ instances, disconnected provider, lease loss, stale owner, duplicate delivery, shutdown and cancellation; specify whether the scheduler is durable.
-6. Only implement changes when separately requested. Never claim lock = exactly-once, never install a dependency or alter live infrastructure automatically, and report unverified assumptions clearly.
+# Cross-instance correctness
+
+## Workflow
+
+1. Inspect ADRs, replica topology, scheduler durability, storage, retry layers and external contracts. Name the invariant, contention key, acceptable overlap and recovery objective. Review only unless changes are requested.
+2. Consult the selection ladder and provider tradeoffs in `knowledge/DISTRIBUTED_LOCKING.md`. Use **Lease takeover** in `knowledge/DATA_OPERATIONS.md` for the versioned flow.
+3. Trace two workers through acquisition, pause, takeover, external call, persistence and recovery. Identify who actually rejects a stale write at each destination.
+
+## Decisions
+
+- Use a tenant-scoped unique constraint for a unique order number, conditional transition or optimistic version for competing edits, and durable claims or keyed partitions for worker ownership. Persist a schedule if missed runs matter. A local semaphore cannot coordinate replicas.
+- When overlap remains expensive, weigh existing Redis lease/failover behavior against PostgreSQL lock scope, physical connection lifetime and pooling. Specify a bounded tenant/resource key, acquisition deadline, busy policy, renewal, loss cancellation, safe release and recovery. Avoid holding a DB transaction over remote I/O.
+- Commit a durable operation ID and immutable intent before sending. Keep that ID stable across attempts. Increment a separate ownership generation on takeover. Condition every completion on current ownership and valid lease. Downstream deduplication or fencing must be enforced by the destination. A lock cannot guarantee exactly-once effects.
+
+## Example
+
+A pauses at generation 7. B takes over at 8, then the job returns to Ready. A's final update must affect zero rows even if the status matches again. If a carrier may have accepted the shipment, reconcile by operation ID. Without a reliable replay contract or conclusive status, retain unknown outcome for investigation.
+
+## Verification
+
+Use two isolated instances. Test same and distinct keys, tenant isolation, duplicate delivery, lease expiry, disconnected provider, cancellation, release failure, shutdown and crash after remote acceptance. Assert persisted state and actual logical effects independently. Measure wait, loss, conflict and recovery without sensitive labels.
+
+## Output
+
+Report the decision, rejected alternatives, ownership timeline, failure/recovery matrix, tests and unresolved assumptions. Do not install dependencies or alter live infrastructure during review.
