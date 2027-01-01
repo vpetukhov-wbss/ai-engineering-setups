@@ -2,12 +2,15 @@
 paths:
   - "**/*.xaml"
   - "**/*.xaml.cs"
+  - "**/*ViewModel.cs"
+  - "**/ViewModels/**/*.cs"
   - "**/MauiProgram.cs"
   - "**/Platforms/**"
 ---
-# .NET MAUI rules
-- Use MVVM for stateful workflows; thin pages/code-behind, distinct ViewModel per screen when warranted; strongly typed binding with `x:DataType` when appropriate.
-- Register dependencies with justified lifetimes; use async commands and cancellation for navigation/network work; avoid race conditions and UI-thread violations.
-- Request platform permissions at point of use; use SecureStorage for appropriate secrets/tokens, never embed secrets in app binaries.
-- Test real Android/iOS lifecycle (resuming, offline, process kill, deep links, orientation), permissions and release signing separately.
-- Platform-specific implementations behind narrow interfaces; app identity, entitlements and certificates are deployment concerns needing human approval.
+
+# MAUI workflows
+
+- Confirm the owning project uses MAUI before applying mobile guidance to XAML or a ViewModel. For device behavior and native or Hybrid features follow `.claude/skills/maui-mobile/SKILL.md`. Check which platform procedures are installed.
+- Use thin pages, typed bindings and a ViewModel for stateful screens. Choose DI lifetimes explicitly. Guard double submissions, cancel obsolete navigation work and marshal UI updates to the main thread.
+- Put native access behind narrow interfaces. Request permissions in context and handle denial. Keep credentials out of binaries and logs. Use secure storage and isolate offline state by tenant and account.
+- Exercise process death, resume, deep links, offline replay, account switch and orientation changes. Report each platform and configuration separately. Require human approval for changes to signing, app identity, entitlements and distribution.

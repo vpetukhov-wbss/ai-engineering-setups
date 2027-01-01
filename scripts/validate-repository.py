@@ -15,7 +15,8 @@ AWS_AGENTIC = ROOT/'setups'/'aws-agentic-ai'
 EFFICIENCY = ROOT/'overlays'/'claude-efficiency'
 GLOBAL = ROOT/'global'/'claude'
 errors=[]
-subprocess.run([sys.executable, "-B", str(BASE/"scripts/validate-setup.py")], check=True)
+subprocess.run([sys.executable, "-I", "-B", str(BASE/"scripts/validate-setup.py"),
+                "--maui-overlay", str(MAUI)], check=True)
 for file in ('README.md','LICENSE','CONTRIBUTING.md','SECURITY.md','scripts/install.py','scripts/install-global.py','docs/GLOBAL_CLAUDE_PROFILE.md'):
     if not (ROOT/file).is_file(): errors.append(f'Missing {file}')
 for root in (BASE,MAUI,ANGULAR,IONIC,AWS_AGENTIC,EFFICIENCY,ROOT/"setups/dual",ROOT/"setups/wbss"):

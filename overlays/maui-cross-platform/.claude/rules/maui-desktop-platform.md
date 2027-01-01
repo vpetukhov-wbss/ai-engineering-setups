@@ -5,10 +5,9 @@ paths:
   - "**/Platforms/MacCatalyst/**"
 ---
 
-# maui-desktop-platform
+# Desktop MAUI
 
-- Windows native MAUI UI uses WinUI 3; macOS standard target uses Mac Catalyst. Do not promise production Linux desktop target.
-- Test resizing, keyboard navigation/shortcuts, pointer and high-DPI scaling, focus, multiwindow/activation and accessibility.
-- For Windows choose MSIX vs unpackaged before describing install/update/uninstall; test release packages on Windows runners.
-- For Mac Catalyst choose App Store vs notarized distribution before signing. Record build host and target RID.
-- Never mark desktop ready based on Android/iOS Debug results.
+- Identify Windows WinUI or Mac Catalyst, supported versions and runtime identifiers. Verify supported targets against the installed workload before promising any additional OS support.
+- Test keyboard traversal and shortcuts, pointer input, accessible focus, high DPI and window resizing. Verify independent state across windows, file activation and cleanup when one window closes.
+- For packaging use `.claude/skills/maui-desktop-release/SKILL.md`. Choose MSIX or unpackaged behavior on Windows and App Store or approved notarized distribution on Mac. Validate identity, install, upgrade, data retention and uninstall on each applicable OS.
+- Provide separate build and package evidence per desktop platform. Phone tests cannot establish desktop readiness. Require explicit approval for external distribution.
