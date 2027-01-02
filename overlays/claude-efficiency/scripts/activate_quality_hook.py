@@ -17,6 +17,24 @@ import stat
 import sys
 import tempfile
 
+SCRIPT = ".claude/hooks/quality_guard.py"
+# Claude Code fills the placeholder in, so the hook is found from any subfolder.
+ANCHORED = "${CLAUDE_PROJECT_DIR}/" + SCRIPT
+LAUNCHERS = (["python3"], ["py", "-3"])
+
+
+def quality_hook(hook) -> tuple[str, bool] | None:
+    """For a hook this script wrote: its launcher, and whether it is anchored to the project."""
+    if not isinstance(hook, dict) or hook.get("type") != "command":
+        return None
+    for launcher in LAUNCHERS:
+        if hook.get("command") == launcher[0] and hook.get("args") == [*launcher[1:], ANCHORED, "stop"]:
+            return launcher[0], True
+        if "args" not in hook and hook.get("command") == " ".join([*launcher, SCRIPT, "stop"]):
+            return launcher[0], False
+    return None
+
+
 def checked(root: Path, relative: str) -> Path:
     path = root
     for part in Path(relative).parts:
@@ -99,21 +117,24 @@ def main() -> int:
     if not isinstance(stop, list):
         print("Settings hooks.Stop must be an array.", file=sys.stderr)
         return 2
-    cmd = "py -3 .claude/hooks/quality_guard.py stop" if os.name == "nt" \
-        else "python3 .claude/hooks/quality_guard.py stop"
-    supported = {"py -3 .claude/hooks/quality_guard.py stop",
-                 "python3 .claude/hooks/quality_guard.py stop"}
-    commands = {h["command"] for item in stop
-                if isinstance(item, dict) and isinstance(item.get("hooks"), list)
-                for h in item["hooks"] if isinstance(h, dict) and h.get("type") == "command"
-                and isinstance(h.get("command"), str) and h["command"] in supported}
-    already = cmd in commands
-    if commands - {cmd}:
+    launcher = LAUNCHERS[1] if os.name == "nt" else LAUNCHERS[0]
+    wanted = {"command": launcher[0], "args": [*launcher[1:], ANCHORED, "stop"]}
+    found = [(h, kind) for item in stop
+             if isinstance(item, dict) and isinstance(item.get("hooks"), list)
+             for h in item["hooks"] if (kind := quality_hook(h))]
+    if any(name != launcher[0] for _, (name, _) in found):
         print("Existing quality hook uses another platform's Python launcher. Review the hook for this host before activation.", file=sys.stderr)
         return 2
-    if not already:
-        stop.append({"hooks": [{"type": "command", "command": cmd, "timeout": 10}]})
-    print("Hook:", "already configured" if already else cmd)
+    relative = [h for h, (_, anchored) in found if not anchored]
+    for hook_entry in relative:
+        hook_entry.update(wanted)
+    if not found:
+        stop.append({"hooks": [{"type": "command", **wanted, "timeout": 10}]})
+    shown = " ".join([wanted["command"], *wanted["args"]])
+    if relative:
+        print("Hook: replaces the relative path with", shown)
+    else:
+        print("Hook:", "already configured" if found else shown)
     print("Project:", root)
     print("Settings file:", settings)
     print("Quality checks:", "configured" if config.exists() else "example only (disabled)")
@@ -129,10 +150,15 @@ def main() -> int:
                 raise ValueError("Choose a personal config directory outside Git checkouts.")
             suffix = hashlib.sha256(str(root.resolve()).encode()).hexdigest()[:16]
             backup = checked(profile, f"settings-backups/{suffix}-pre-efficiency.json")
-            backup.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            fd = os.open(backup, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-            with os.fdopen(fd, "wb") as stream:
-                stream.write(old)
+            if backup.exists() and backup.read_bytes() != old:
+                # An earlier activation left its own backup. Keep that one and add this one.
+                digest = hashlib.sha256(old).hexdigest()[:8]
+                backup = checked(profile, f"settings-backups/{suffix}-{digest}-pre-efficiency.json")
+            if not backup.exists():
+                backup.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                fd = os.open(backup, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(old)
             print("Backup (outside repo):", backup)
         if new_config is not None:
             atomic_write(checked(root, ".claude/quality-gates.json"), new_config, None)

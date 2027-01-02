@@ -5,7 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .claude/hooks/quality_guard.py stop",
+            "command": "python3",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/quality_guard.py", "stop"],
             "timeout": 10
           }
         ]
