@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
@@ -26,7 +27,7 @@ SUFFIXES = {
     ".ts", ".tsx", ".js", ".jsx", ".html", ".css", ".scss", ".vue",
     ".json", ".yaml", ".yml", ".sql", ".py", ".sh", ".ps1", ".gradle",
     ".java", ".kt", ".kts", ".swift", ".m", ".mm", ".h", ".plist", ".xml",
-    ".mjs", ".cjs", ".mts", ".cts", ".toml", ".sass", ".less",
+    ".mjs", ".cjs", ".mts", ".cts", ".toml", ".sass", ".less", ".dockerfile",
 }
 CONFIG_NAME = "quality-gates.json"
 
@@ -58,8 +59,10 @@ def file_snapshot(root: Path) -> tuple[str, bool, bool] | None:
         return None
 
     def relevant(name: str) -> bool:
-        return (Path(name).suffix.lower() in SUFFIXES and
-                not name.startswith((".claude/", ".git/")))
+        path = Path(name)
+        file = path.name.lower()
+        source = path.suffix.lower() in SUFFIXES or file == "dockerfile" or file.startswith("dockerfile.")
+        return source and not name.startswith((".claude/", ".git/"))
 
     def names(raw: bytes) -> set[str]:
         return {os.fsdecode(p) for p in raw.split(b"\0") if p and relevant(os.fsdecode(p))}
@@ -124,6 +127,37 @@ def clear_receipt(root: Path) -> None:
         pass
 
 
+def stop_tree(process: subprocess.Popen) -> None:
+    """End a check together with the build and test processes it started."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                           capture_output=True, check=False, timeout=15)
+        else:
+            os.killpg(process.pid, signal.SIGKILL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    process.kill()
+
+
+def run_check(argv: list[str], cwd: Path, timeout: int) -> subprocess.CompletedProcess:
+    """Like subprocess.run, but a timeout or an interrupt ends the whole process tree."""
+    # A session of its own gives the check a process group that can be ended as one.
+    with subprocess.Popen(argv, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          shell=False, start_new_session=os.name != "nt") as process:
+        try:
+            out, err = process.communicate(timeout=timeout)
+        except BaseException:
+            stop_tree(process)
+            raise
+    return subprocess.CompletedProcess(argv, process.returncode, out, err)
+
+
+def interrupted(signum: int, _frame) -> None:
+    # The check no longer shares our process group, so leave through run_check to end it.
+    raise SystemExit(128 + signum)
+
+
 def verify(root: Path) -> int:
     cfg, cfg_hash = read_config(root)
     if cfg is None or cfg.get("enabled") is not True:
@@ -158,8 +192,7 @@ def verify(root: Path) -> int:
             return 2
         print(f"CHECK {name}: {check['argv'][0]} ({rel})", flush=True)
         try:
-            completed = subprocess.run(check["argv"], cwd=working, text=True, capture_output=True,
-                                       timeout=timeout, shell=False, check=False)
+            completed = run_check(check["argv"], working, timeout)
         except (OSError, subprocess.TimeoutExpired) as exc:
             print(f"FAIL {name}: {type(exc).__name__} (command unavailable or timed out).")
             return 1
@@ -205,8 +238,9 @@ def stop(root: Path) -> int:
         # Prevent endless Claude continuation / rate-limit burn. Real CI is final guard.
         print(json.dumps({"systemMessage": "QUALITY NOT VERIFIED. This turn may stop, but do not claim Done or merge before checks pass."}))
         return 0
+    launcher = "py -3" if os.name == "nt" else "python3"
     message = ("Modified code lacks a matching quality receipt. Run "
-               "'python3 .claude/hooks/quality_guard.py verify' using the reviewed "
+               f"'{launcher} \"{Path(__file__).resolve().as_posix()}\" verify' using the reviewed "
                "project-specific .claude/quality-gates.json. Fix failures, then re-run; "
                "if tools are unavailable report BLOCKED/NOT TESTED, not Done.")
     print(json.dumps({"decision": "block", "reason": message}))
@@ -227,6 +261,10 @@ def main() -> int:
     if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "stop", "status"):
         print("Usage: quality_guard.py verify|stop|status", file=sys.stderr)
         return 2
+    if sys.argv[1] == "verify":
+        for name in ("SIGTERM", "SIGHUP"):
+            if hasattr(signal, name):
+                signal.signal(getattr(signal, name), interrupted)
     root = project_root(Path.cwd())
     return {"verify": verify, "stop": stop, "status": status}[sys.argv[1]](root)
 
