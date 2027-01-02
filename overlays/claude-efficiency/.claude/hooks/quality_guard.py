@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import signal
 import subprocess
 import sys
@@ -239,10 +240,11 @@ def stop(root: Path) -> int:
         print(json.dumps({"systemMessage": "QUALITY NOT VERIFIED. This turn may stop, but do not claim Done or merge before checks pass."}))
         return 0
     launcher = "py -3" if os.name == "nt" else "python3"
-    message = ("Modified code lacks a matching quality receipt. Run "
-               f"'{launcher} \"{Path(__file__).resolve().as_posix()}\" verify' using the reviewed "
-               "project-specific .claude/quality-gates.json. Fix failures, then re-run; "
-               "if tools are unavailable report BLOCKED/NOT TESTED, not Done.")
+    # Quoted for the shell: a folder name must not be expanded or executed.
+    command = f"{launcher} {shlex.quote(Path(__file__).resolve().as_posix())} verify"
+    message = ("Modified code lacks a matching quality receipt. Run the command on the next line, which uses the "
+               f"reviewed project-specific .claude/quality-gates.json:\n{command}\n"
+               "Fix failures, then re-run; if tools are unavailable report BLOCKED/NOT TESTED, not Done.")
     print(json.dumps({"decision": "block", "reason": message}))
     return 0
 

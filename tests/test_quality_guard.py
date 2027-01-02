@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import signal
 import subprocess
@@ -130,7 +131,24 @@ class QualityGuardTests(unittest.TestCase):
             answer = json.loads(result.stdout)
             self.assertEqual(answer["decision"], "block")
             # The command Claude is told to run has to work from the subfolder too.
-            self.assertIn((self.root / ".claude/hooks/quality_guard.py").resolve().as_posix(), answer["reason"])
+            self.assertIn(shlex.quote((self.root / ".claude/hooks/quality_guard.py").resolve().as_posix()),
+                          answer["reason"])
+
+    @unittest.skipIf(os.name == "nt", "Runs the suggested command in bash")
+    def test_suggested_command_survives_shell_characters_in_the_path(self):
+        odd = Path(self.temp.name) / "app $HOME `touch injected` $(touch injected) it's"
+        self.root.rename(odd)
+        self.root = odd
+        self.configure()
+        (self.root / "src.ts").write_text("export const n = 2;\n")
+        command = next(line for line in json.loads(self.guard("stop").stdout)["reason"].splitlines()
+                       if line.startswith("python3 "))
+        folder = self.root / "src"
+        folder.mkdir()
+        result = subprocess.run(["bash", "-c", command], cwd=folder, capture_output=True, text=True,
+                                env=self.env, check=False, timeout=60)
+        self.assertIn("QUALITY PASS", result.stdout, result.stderr)
+        self.assertEqual(list(Path(self.temp.name).rglob("injected")), [])
 
     def test_activator_updates_the_older_relative_hook(self):
         launcher = "py -3" if os.name == "nt" else "python3"
