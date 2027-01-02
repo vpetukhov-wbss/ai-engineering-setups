@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shlex
 import shutil
 import signal
 import subprocess
@@ -131,23 +130,31 @@ class QualityGuardTests(unittest.TestCase):
             answer = json.loads(result.stdout)
             self.assertEqual(answer["decision"], "block")
             # The command Claude is told to run has to work from the subfolder too.
-            self.assertIn(shlex.quote((self.root / ".claude/hooks/quality_guard.py").resolve().as_posix()),
-                          answer["reason"])
+            self.assertIn((self.root / ".claude/hooks/quality_guard.py").resolve().as_posix(), answer["reason"])
 
-    @unittest.skipIf(os.name == "nt", "Runs the suggested command in bash")
+    def shells(self):
+        """The shells Claude Code runs commands in on this platform, each reading the command from stdin."""
+        if os.name != "nt":
+            return [["bash"]]
+        git_bash = Path(shutil.which("git")).parents[1] / "bin" / "bash.exe"  # Not the WSL bash in System32.
+        return [[str(git_bash)], ["powershell", "-NoProfile", "-NonInteractive", "-Command", "-"]]
+
     def test_suggested_command_survives_shell_characters_in_the_path(self):
-        odd = Path(self.temp.name) / "app $HOME `touch injected` $(touch injected) it's"
-        self.root.rename(odd)
-        self.root = odd
         self.configure()
         (self.root / "src.ts").write_text("export const n = 2;\n")
-        command = next(line for line in json.loads(self.guard("stop").stdout)["reason"].splitlines()
-                       if line.startswith("python3 "))
-        folder = self.root / "src"
-        folder.mkdir()
-        result = subprocess.run(["bash", "-c", command], cwd=folder, capture_output=True, text=True,
-                                env=self.env, check=False, timeout=60)
-        self.assertIn("QUALITY PASS", result.stdout, result.stderr)
+        for name in ("app $HOME `touch injected` $(touch injected)", "First O'Neil"):
+            odd = Path(self.temp.name) / name
+            self.root.rename(odd)
+            self.root = odd
+            folder = self.root / "src"
+            folder.mkdir(exist_ok=True)
+            command = next(line for line in json.loads(self.guard("stop").stdout)["reason"].splitlines()
+                           if line.startswith(("python3 ", "py -3 ")))
+            for shell in self.shells():
+                with self.subTest(name=name, shell=shell[0]):
+                    result = subprocess.run(shell, input=command + "\n", cwd=folder, capture_output=True,
+                                            text=True, env=self.env, check=False, timeout=90)
+                    self.assertIn("QUALITY PASS", result.stdout, command + "\n" + result.stderr)
         self.assertEqual(list(Path(self.temp.name).rglob("injected")), [])
 
     def test_activator_updates_the_older_relative_hook(self):

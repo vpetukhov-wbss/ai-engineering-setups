@@ -219,6 +219,14 @@ def verify(root: Path) -> int:
     return 0
 
 
+def shell_quoted(path: str) -> str:
+    """Quote a path for the suggested command, so that no part of a folder name is expanded or executed."""
+    # On Windows, double quotes suit Git Bash, PowerShell and cmd alike, unless the name has $ or a backtick.
+    if os.name == "nt" and "$" not in path and "`" not in path:
+        return f'"{path}"'
+    return shlex.quote(path)
+
+
 def stop(root: Path) -> int:
     try:
         hook_input = json.load(sys.stdin)
@@ -240,8 +248,7 @@ def stop(root: Path) -> int:
         print(json.dumps({"systemMessage": "QUALITY NOT VERIFIED. This turn may stop, but do not claim Done or merge before checks pass."}))
         return 0
     launcher = "py -3" if os.name == "nt" else "python3"
-    # Quoted for the shell: a folder name must not be expanded or executed.
-    command = f"{launcher} {shlex.quote(Path(__file__).resolve().as_posix())} verify"
+    command = f"{launcher} {shell_quoted(Path(__file__).resolve().as_posix())} verify"
     message = ("Modified code lacks a matching quality receipt. Run the command on the next line, which uses the "
                f"reviewed project-specific .claude/quality-gates.json:\n{command}\n"
                "Fix failures, then re-run; if tools are unavailable report BLOCKED/NOT TESTED, not Done.")
