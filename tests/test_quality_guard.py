@@ -176,7 +176,7 @@ class QualityGuardTests(unittest.TestCase):
 
     def test_native_and_razor_source_changes_are_detected(self):
         self.configure()
-        for filename in ("Native.swift", "Platform.kt", "View.cshtml", "AndroidManifest.xml"):
+        for filename in ("Native.swift", "Platform.kt", "View.cshtml", "AndroidManifest.xml", "Strings.resx"):
             with self.subTest(filename=filename):
                 self.assertEqual(self.guard("verify").returncode, 0)
                 path = self.root / filename

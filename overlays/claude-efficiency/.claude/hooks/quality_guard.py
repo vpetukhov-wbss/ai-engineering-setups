@@ -22,7 +22,7 @@ import tempfile
 import time
 
 SUFFIXES = {
-    ".cs", ".csproj", ".cshtml", ".razor", ".xaml", ".sln", ".slnx", ".props", ".targets",
+    ".cs", ".csproj", ".cshtml", ".razor", ".xaml", ".resx", ".sln", ".slnx", ".props", ".targets",
     ".ts", ".tsx", ".js", ".jsx", ".html", ".css", ".scss", ".vue",
     ".json", ".yaml", ".yml", ".sql", ".py", ".sh", ".ps1", ".gradle",
     ".java", ".kt", ".kts", ".swift", ".m", ".mm", ".h", ".plist", ".xml",
